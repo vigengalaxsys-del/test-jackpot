@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OnePot — demo (player view + business model)</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Put in 1 USDT. Take the whole pot. One global crypto jackpot, provably fair on-chain.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ===== Player view ===== */
+:root{--bg:#0A0B0F;--surface:#111218;--surface2:#17181F;--line:#1B1C23;--line2:#23242C;--text:#EDEDF0;--muted:#8B8D98;--dim:#4A4B55;--accent:#F5B83D;--green:#3DDC97}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5;font-feature-settings:'tnum' 1}
+[x-cloak]{display:none !important}
+#player a{color:var(--text);text-decoration:underline;text-decoration-color:#3A3B45;text-underline-offset:3px}
+#player a:hover{color:var(--accent);text-decoration-color:var(--accent)}
+#player button{font-family:inherit;cursor:pointer}
+#player input:focus,#player button:focus-visible,#player a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#player .mono{font-family:'JetBrains Mono',monospace}
+#player .muted{color:var(--muted)}
+#player .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+#player .live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;animation:livedot 1.6s ease-in-out infinite}
+
+@keyframes livedot{0%,100%{opacity:1}50%{opacity:.3}}#player .btn{border:0;border-radius:10px;min-height:40px;padding:0 16px;font-weight:600;font-size:14px;transition:filter .15s,transform .08s,background .15s}
+#player .btn-light{background:var(--text);color:var(--bg)}
+#player .btn-accent{background:var(--accent);color:var(--bg)}
+#player .btn-light:hover,#player .btn-accent:hover{filter:brightness(1.08)}
+#player .btn-light:active,#player .btn-accent:active{transform:scale(.98)}
+#player .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line2);font-weight:500}
+#player .btn-ghost:hover{background:var(--surface2)}
+#player .btn-link{background:transparent;color:var(--text);font-weight:500;text-decoration:none;display:inline-flex;align-items:center;padding:0 14px;min-height:40px;border-radius:10px}
+#player .btn-link:hover{background:var(--surface2);color:var(--text)}
+#player header{border-bottom:1px solid var(--line)}
+#player .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:14px}
+#player .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text)}
+#player .logo-mark{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:var(--bg);font-weight:700}
+#player .logo-name{font-weight:600;font-size:18px;letter-spacing:-.02em}
+#player .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#player .balance{min-height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:10px;border:1px solid var(--line2)}
+#player .hero{padding:72px 0 56px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px}
+#player .pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);font-size:13px;color:var(--muted)}
+#player h1{margin:4px 0 0;font-weight:600;font-size:clamp(32px,4.6vw,52px);line-height:1.08;letter-spacing:-.035em;max-width:760px}
+#player .lead{margin:0;color:var(--muted);font-size:17px;max-width:520px}
+#player .jp{margin-top:32px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#player .jp-label{font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#player .jp-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px 14px}
+#player .jp-num{display:flex;align-items:flex-end;font-weight:700;font-size:clamp(40px,11vw,124px);line-height:1;letter-spacing:-.055em}
+#player .dg{display:inline-block;height:1em;overflow:hidden;line-height:1}
+#player .dg-col{display:flex;flex-direction:column;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+#player .dg-col span{height:1em}
+#player .sep{display:inline-block;height:1em;line-height:1;color:var(--dim)}
+#player .jp-cur{font-weight:600;font-size:clamp(18px,2.2vw,26px);color:var(--accent)}
+#player .jp-meta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:14px;color:var(--muted)}
+#player .up{color:var(--green);font-weight:500}
+#player .cta{margin-top:32px;min-height:64px;width:min(100%,360px);border-radius:16px;border:0;background:var(--accent);color:var(--bg);font-weight:600;font-size:20px;letter-spacing:-.01em;transition:filter .15s,transform .08s}
+#player .cta:hover{filter:brightness(1.08)}
+#player .cta:active{transform:scale(.98)}
+#player .founders{margin-top:12px;width:100%;max-width:440px;padding:14px 16px;border-radius:16px;border:1px solid var(--line2);display:flex;flex-direction:column;gap:8px;text-align:left}
+#player .bar{height:4px;border-radius:999px;background:var(--line);overflow:hidden}
+#player .bar>div{height:100%;background:var(--accent)}
+#player .card{padding:24px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
+#player .reveal{margin-top:20px;width:100%;max-width:520px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:12px}
+#player .digits{display:flex;gap:6px}
+#player .digit{width:clamp(38px,11vw,48px);height:clamp(50px,14vw,60px);border-radius:12px;background:var(--surface2);border:1px solid var(--line2);display:grid;place-items:center;font:500 32px 'JetBrains Mono',monospace}
+#player .result{width:100%;display:flex;flex-direction:column;gap:12px;padding-top:12px;border-top:1px solid var(--line)}
+#player .share{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#player .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:64px}
+#player .stat{padding:20px 24px;background:var(--bg)}
+#player .stat-v{font-weight:600;font-size:26px;letter-spacing:-.02em;margin-top:2px}
+#player .small{font-size:13px}
+#player .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:64px}
+#player h2{margin:0 0 16px;font-weight:600;font-size:24px;letter-spacing:-.02em}
+#player .card h2{font-size:18px;letter-spacing:-.01em;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+#player .list{list-style:none;margin:0;padding:0}
+#player .list li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+#player section{margin-bottom:64px}
+#player .table{border:1px solid var(--line);border-radius:20px;overflow:hidden}
+#player .tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px 24px;font-size:15px;border-bottom:1px solid var(--line)}
+#player .tr:last-child{border-bottom:0}
+#player .th{padding:12px 24px;font-size:13px;color:var(--muted)}
+#player .empty{padding:40px 24px;border-radius:20px;border:1px dashed #2E2F38;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+#player .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+#player .steps li{display:flex;flex-direction:column;gap:6px}
+#player .step-n{font-size:13px;color:var(--accent);font-weight:600}
+#player .split{margin-top:16px;padding:20px 24px;border-radius:20px;border:1px solid var(--line)}
+#player .split-bar{display:flex;height:8px;border-radius:999px;overflow:hidden;gap:3px}
+#player .fair-list{margin:0;padding:24px 24px 24px 44px;display:flex;flex-direction:column;gap:14px;color:var(--muted);font-size:15px}
+#player .fair-list strong{color:var(--text);font-weight:600}
+#player .field{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font:400 14px 'JetBrains Mono',monospace}
+#player .rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--muted);font-size:15px}
+#player footer{border-top:1px solid var(--line)}
+#player .foot{padding-top:20px;padding-bottom:20px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
+#player .m-cta{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:12px 16px;background:var(--bg);border-top:1px solid var(--line);align-items:center;justify-content:space-between;gap:12px}
+#player .modal-bg{position:fixed;inset:0;z-index:50;background:rgba(5,6,9,.75);display:flex;align-items:center;justify-content:center;padding:16px}
+#player .modal{width:100%;max-width:420px;padding:24px;border-radius:20px;background:var(--surface);border:1px solid var(--line2);display:flex;flex-direction:column;gap:16px}
+#player .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:4px;border-radius:12px;background:var(--bg)}
+#player .seg button{min-height:40px;border-radius:9px;border:0;font-weight:600;font-size:14px}
+#player .qr{flex:none;width:104px;height:104px;border-radius:12px;background:var(--text);color:var(--bg);display:grid;place-items:center;font-size:12px;font-weight:600}
+@media (max-width:700px){#player .hide-m{display:none !important}
+#player .hero{padding:36px 0 40px}
+#player .m-cta.show{display:flex}
+#player footer{padding-bottom:84px}
+#player .th{display:none}
+#player .tr{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:2px;padding:14px 20px}
+
+}
+
+/* ===== Business model ===== */
+#model{font-size:15px;--bg:#0A0B0F;--surface:#111218;--line:#1B1C23;--text:#EDEDF0;--muted:#8B8D98;--accent:#F5B83D;--edit:#6B5524;--green:#3DDC97;--red:#FF7A6B}
+#model .bm{max-width:1120px;margin:0 auto;padding:48px 24px 64px;display:flex;flex-direction:column;gap:48px}
+#model h1{margin:0;font-weight:600;font-size:clamp(28px,3.6vw,40px);line-height:1.1;letter-spacing:-.03em}
+#model h2{margin:0;font-weight:600;font-size:22px;letter-spacing:-.02em}
+#model section{display:flex;flex-direction:column;gap:16px}
+#model .muted{color:var(--muted)}
+#model .eyebrow{font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#model input[type=number]{-moz-appearance:textfield;width:100%;min-width:0;min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--edit);background:var(--bg);color:var(--text);font:600 17px Inter,sans-serif}
+#model input::-webkit-outer-spin-button,#model input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#model input:focus{outline:2px solid var(--accent);outline-offset:1px}
+#model .inputs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+#model .field{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+#model .field-row{display:flex;align-items:center;gap:8px}
+#model .unit{flex:none;font-size:13px;color:var(--muted)}
+#model .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+#model .tile{padding:20px 24px;background:var(--bg)}
+#model .tile-v{font-weight:600;font-size:28px;letter-spacing:-.02em;margin-top:2px}
+#model .small{font-size:13px}
+#model .verdict{padding:14px 18px;border-radius:14px;font-size:15px}
+#model .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px}
+#model .table{min-width:640px}
+#model .tr{display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(3,minmax(120px,1fr));gap:12px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line)}
+#model .tr:last-child{border-bottom:0}
+#model .tr .num{text-align:right}
+#model .tr input{min-height:36px;font-size:15px;text-align:right;border-radius:9px}
+#model .th{padding:12px 20px;font-size:13px;color:var(--muted)}
+#model .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+#model .list{border:1px solid var(--line);border-radius:20px;overflow:hidden}
+#model .li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);font-size:14px}
+#model .li input{width:130px;min-height:36px;font-size:15px;text-align:right;border-radius:9px}
+#model .li.total{border-bottom:0;background:var(--surface);font-size:16px;font-weight:600}
+#model .pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+#model .pay .tile{padding:20px}
+#model .pay .tile-v{font-size:24px}
+
+
+/* ===== Demo switcher ===== */
+
+.demo-bar{position:sticky;top:0;z-index:60;background:rgba(10,11,15,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #23242C}
+.demo-in{max-width:1120px;margin:0 auto;padding:8px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.demo-tag{font:600 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8B8D98}
+.demo-tabs{display:flex;gap:4px;padding:3px;border-radius:12px;background:#111218;border:1px solid #1B1C23}
+.demo-tabs button{border:0;background:transparent;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:9px;color:#8B8D98;text-decoration:none;font:600 14px Inter,sans-serif}
+.demo-tabs button:hover{color:#EDEDF0}
+.demo-tabs button.on{background:#F5B83D;color:#0A0B0F}
+.demo-tabs button:focus-visible{outline:2px solid #F5B83D;outline-offset:2px}
+@media (max-width:700px){.demo-tag{display:none}.demo-in{justify-content:center;padding:8px 12px}.demo-tabs button{border:0;background:transparent;cursor:pointer;padding:0 10px;font-size:13px}}
+
+[hidden]{display:none !important}
+#model .calc{cursor:help;text-decoration:underline dotted rgba(139,141,152,.6);text-decoration-thickness:1px;text-underline-offset:5px;border-radius:4px}
+#model .calc:hover,#model .calc:focus{text-decoration-color:#F5B83D;outline:none}
+#model .seedmode{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+#model .seg2{align-self:flex-start;display:flex;gap:4px;padding:3px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+#model .seg2 button{min-height:38px;padding:0 16px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:600 14px Inter,sans-serif;cursor:pointer}
+#model .seg2 button.on{background:var(--accent);color:var(--bg)}
+#model .seg2 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#model .tr5{display:grid;grid-template-columns:minmax(160px,1.2fr) repeat(4,minmax(110px,1fr));gap:12px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);font-size:14px}
+#model .tr5:last-child{border-bottom:0}
+#model .tr5 .num{text-align:right}
+#model .tr5.th{padding:12px 20px;font-size:13px;color:var(--muted)}
+#model .rerun{min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}
+#model .rerun:hover{border-color:#33343D}
+#model .rerun:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#tipbox{position:fixed;z-index:100;max-width:360px;padding:12px 14px;border-radius:12px;background:#1B1C23;border:1px solid #33343D;box-shadow:0 12px 40px rgba(0,0,0,.5);pointer-events:none;font:400 13px/1.45 Inter,system-ui,sans-serif;color:#EDEDF0;text-align:left}
+#tipbox .tip-l{color:#C9CAD2}
+#tipbox .tip-c{margin-top:8px;padding-top:8px;border-top:1px solid #2E2F38;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12.5px;color:#F5B83D;white-space:pre-line;word-break:break-word}
+</style>
+</head>
+<body>
+<nav class="demo-bar" aria-label="Demo views">
+  <div class="demo-in">
+    <span class="demo-tag">OnePot · demo</span>
+    <div class="demo-tabs" role="tablist">
+      <button type="button" role="tab" data-view="player" class="on" aria-selected="true">Player view</button>
+      <button type="button" role="tab" data-view="launch" aria-selected="false">Launch day</button>
+      <button type="button" role="tab" data-view="model" aria-selected="false">Business model</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= PLAYER VIEW ================= -->
+<div id="player">
+<div x-data="app()" x-cloak>
+
+  <!-- HEADER -->
+  <header>
+    <div class="wrap head">
+      <a href="#top" class="logo"><span class="logo-mark" aria-hidden="true">1</span><span class="logo-name">OnePot</span></a>
+      <div class="row" x-show="!loggedIn">
+        <a href="#top" class="btn-link hide-m">Telegram</a>
+        <button type="button" class="btn btn-ghost hide-m" @click="login()">Connect wallet</button>
+        <button type="button" class="btn btn-light" @click="login()">Sign in — 1 click</button>
+      </div>
+      <div class="row" x-show="loggedIn">
+        <div class="balance">
+          <span class="mono small muted" x-text="accountId"></span>
+          <span style="font-weight:600;font-size:15px"><span x-text="fmt2(balance)"></span> <span class="muted" style="font-weight:500">USDT</span></span>
+        </div>
+        <button type="button" class="btn btn-light" @click="depositOpen = true">Deposit</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+
+    <!-- HERO -->
+    <div class="hero">
+      <span class="pill"><span class="live-dot"></span><span x-text="badgeText"></span></span>
+      <h1>Put in <span x-text="ticketText"></span> USDT.<br>Take the whole pot.</h1>
+      <p class="lead">One pot for the whole world. Same chance for everyone.</p>
+
+      <div class="jp">
+        <span class="jp-label">Jackpot</span>
+        <div class="jp-row">
+          <div class="jp-num" role="img" :aria-label="'Jackpot ' + fmt2(pot) + ' USDT'">
+            <template x-for="(p, i) in potDigits" :key="i">
+              <span :class="p.isDigit ? 'dg' : 'sep'" aria-hidden="true">
+                <template x-if="p.isDigit">
+                  <span class="dg-col" :style="'transform: translateY(-' + p.ch + 'em)'"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span>
+                </template>
+                <template x-if="!p.isDigit"><span x-text="p.ch"></span></template>
+              </span>
+            </template>
+          </div>
+          <span class="jp-cur">USDT</span>
+        </div>
+        <div class="jp-meta">
+          <span class="up">▲ +<span x-text="fmt0(hourGrowth)"></span> <span x-text="launch ? 'since launch' : 'last hour'"></span></span>
+          <span><span x-text="fmt0(SEED)"></span> locked on-chain at start</span>
+        </div>
+      </div>
+
+      <button type="button" class="cta" x-ref="cta" @click="tryLuck()" x-text="rolling ? 'Drawing…' : 'Try my luck'"></button>
+      <span class="muted" style="font-size:14px"><span x-text="ticketText"></span> USDT per try · 1 in <span x-text="fmt0(ODDS)"></span> chance</span>
+
+      <div class="founders" x-show="launch">
+        <div style="display:flex;justify-content:space-between;gap:12px;font-size:14px">
+          <span><strong style="font-weight:600">Founder spots</strong> <span class="muted">· first 10,000 players</span></span>
+          <span style="color:var(--accent);font-weight:600"><span x-text="fmt0(Math.min(10000, players))"></span> / 10,000</span>
+        </div>
+        <div class="bar"><div :style="'width:' + Math.min(100, players / 100) + '%'"></div></div>
+        <span class="muted small">Try once today to get a permanent Founder badge next to your name.</span>
+      </div>
+
+      <div class="card reveal" x-show="rolling || lastRoll !== null">
+        <span class="muted small" x-text="rolling ? 'Drawing your number' : 'Your number'"></span>
+        <div class="digits" role="img" :aria-label="'Your number ' + pad(shown)">
+          <template x-for="(d, i) in digits" :key="i">
+            <span class="digit" aria-hidden="true" :style="'color:' + d.color + ';border-color:' + d.border" x-text="d.n"></span>
+          </template>
+        </div>
+        <span class="muted small">Winning number <span x-text="pad(0)"></span></span>
+
+        <div class="result" role="status" x-show="result === 'lose' && !rolling">
+          <span style="font-size:15px">Not this time. Your try added <span x-text="fmt2(TICKET * 0.8)"></span> USDT to the pot. <a href="#fair">Verify</a></span>
+          <div class="share">
+            <button type="button" class="btn btn-ghost" @click="share('Post ready for X.')">Share on X</button>
+            <button type="button" class="btn btn-ghost" @click="share('Message ready for Telegram.')">Telegram</button>
+            <button type="button" class="btn btn-ghost" @click="share('Link copied.')">Copy link</button>
+          </div>
+          <span aria-live="polite" class="small" style="color:var(--green)" x-text="shareNote"></span>
+        </div>
+        <div class="result" role="status" x-show="result === 'win' && !rolling" style="gap:4px">
+          <span style="font-weight:700;font-size:26px;letter-spacing:-.02em;color:var(--accent)">You won <span x-text="fmt2(won)"></span> USDT</span>
+          <span class="muted" style="font-size:14px">Paid to your balance. Round #<span x-text="round - 1"></span> seed is now public. <a href="#fair">Verify</a></span>
+        </div>
+      </div>
+      <span role="status" class="muted" style="margin-top:12px;font-size:15px" x-show="result === 'needFunds' && balance < TICKET">Your account is ready. Add funds to make your first try.</span>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats" aria-label="Statistics">
+      <div class="stat"><div class="muted small">Players today</div><div class="stat-v" x-text="fmt0(players)"></div></div>
+      <div class="stat"><div class="muted small">Tries this round</div><div class="stat-v" x-text="fmt0(tries)"></div></div>
+      <div class="stat"><div class="muted small" x-text="launch ? 'Round started' : 'Last jackpot'"></div><div class="stat-v" x-text="launch ? 'Today' : fmt0(lastJackpot)"></div></div>
+      <div class="stat"><div class="muted small" x-text="launch ? 'Starting pot locked' : 'Paid to winners'"></div><div class="stat-v" x-text="launch ? fmt0(SEED) : '7,880,345'"></div></div>
+    </div>
+
+    <!-- LIVE + CLOSEST -->
+    <div class="grid2">
+      <div class="card">
+        <h2><span class="live-dot"></span>Live tries</h2>
+        <ul class="list">
+          <template x-for="f in feed" :key="f.id">
+            <li><span class="mono" :style="'color:' + f.color" x-text="f.who"></span><span class="mono muted" x-text="f.roll"></span></li>
+          </template>
+        </ul>
+        <p class="muted" style="margin:8px 0 0;font-size:14px" x-show="feed.length === 0">The pot just opened. First tries will show up here.</p>
+      </div>
+      <div class="card">
+        <h2 style="margin-bottom:2px">Closest to 0 today</h2>
+        <p class="muted small" style="margin:0 0 12px">Bragging rights. Resets at midnight UTC.</p>
+        <ol class="list">
+          <template x-for="c in closest" :key="c.who">
+            <li><span style="display:flex;gap:12px"><span class="muted" style="width:16px" x-text="c.rank"></span><span class="mono" :style="'color:' + c.color" x-text="c.who"></span></span><span class="mono" :style="'color:' + c.color" x-text="c.num"></span></li>
+          </template>
+        </ol>
+        <div class="muted small" style="margin-top:12px" x-text="bestLine"></div>
+      </div>
+    </div>
+
+    <!-- WINNERS -->
+    <section>
+      <template x-if="!launch">
+        <div>
+          <h2>Recent winners</h2>
+          <div class="table">
+            <div class="tr th"><span>Round</span><span>Player</span><span>Amount</span><span style="text-align:right">Payout</span></div>
+            <div class="tr"><span class="muted">#11 · 4d ago</span><span class="mono">pl_9c41</span><span style="font-weight:600">1,912,440.50</span><a href="#fair" style="text-align:right;font-size:14px">View tx ↗</a></div>
+            <div class="tr"><span class="muted">#10 · 19d ago</span><span class="mono">pl_2e7b</span><span style="font-weight:600">1,486,120.10</span><a href="#fair" style="text-align:right;font-size:14px">View tx ↗</a></div>
+            <div class="tr"><span class="muted">#9 · 1mo ago</span><span class="mono">pl_a603</span><span style="font-weight:600">3,204,880.00</span><a href="#fair" style="text-align:right;font-size:14px">View tx ↗</a></div>
+            <div class="tr"><span class="muted">#8 · 2mo ago</span><span class="mono">pl_17fe</span><span style="font-weight:600">1,276,904.80</span><a href="#fair" style="text-align:right;font-size:14px">View tx ↗</a></div>
+          </div>
+        </div>
+      </template>
+      <template x-if="launch">
+        <div>
+          <h2>Winners</h2>
+          <div class="empty">
+            <span class="mono" style="font-weight:700;font-size:44px;line-height:1;color:#3A3B45;letter-spacing:.04em" x-text="pad(0)"></span>
+            <strong style="font-weight:600;font-size:20px;letter-spacing:-.01em">No winner yet. The first one makes history.</strong>
+            <span class="muted" style="max-width:520px;font-size:15px">Round #1 is open. Whoever draws <span x-text="pad(0)"></span> first takes the whole pot and becomes winner #1 — forever on-chain.</span>
+            <div class="row" style="justify-content:center;gap:8px 20px;margin-top:6px;font-size:14px"><a href="#fair">Starting deposit tx ↗</a><a href="#fair">Pot contract ↗</a></div>
+          </div>
+        </div>
+      </template>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li class="card"><span class="step-n">01</span><strong style="font-weight:600;font-size:17px">Sign in with one click</strong><span class="muted" style="font-size:15px">Account and balance are created instantly. No forms.</span></li>
+        <li class="card"><span class="step-n">02</span><strong style="font-weight:600;font-size:17px">Deposit crypto</strong><span class="muted" style="font-size:15px">USDT, BTC or ETH to your personal address.</span></li>
+        <li class="card"><span class="step-n">03</span><strong style="font-weight:600;font-size:17px">Try your luck</strong><span class="muted" style="font-size:15px">Draw <span x-text="pad(0)"></span> and the whole pot is yours, paid instantly.</span></li>
+      </ol>
+      <div class="split">
+        <div class="muted" style="font-size:14px;margin-bottom:10px">Where each <span x-text="ticketText"></span> USDT goes</div>
+        <div class="split-bar"><div style="flex:80;background:var(--accent)"></div><div style="flex:10;background:var(--text)"></div><div style="flex:10;background:#3A3B45"></div></div>
+        <div class="row" style="gap:6px 20px;margin-top:10px;font-size:14px">
+          <span><span style="color:var(--accent)">●</span> 80% this jackpot</span>
+          <span><span style="color:var(--text)">●</span> 10% next starting pot</span>
+          <span><span style="color:#3A3B45">●</span> 10% platform fee</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAIRNESS -->
+    <section id="fair">
+      <h2 style="margin-bottom:6px">Don’t trust. Verify.</h2>
+      <p class="muted" style="margin:0 0 16px;max-width:640px">The pot lives in a public smart contract and every number can be re-checked by anyone.</p>
+      <div class="grid2" style="margin-bottom:0">
+        <ol class="card fair-list">
+          <li><strong>Pot locked first.</strong> <span x-text="fmt0(SEED)"></span> USDT is deposited into the contract before a round opens.</li>
+          <li><strong>Seed committed.</strong> The hash of our secret seed is written on-chain before anyone plays.</li>
+          <li><strong>You add yours.</strong> Your client seed mixes into every number, so nobody can predict it.</li>
+          <li><strong>Seed revealed.</strong> After the drop, re-check any try with the open-source verifier.</li>
+          <li><strong>Paid by code.</strong> The contract sends the pot to the winner. Nobody can stop it.</li>
+        </ol>
+        <div class="card" style="display:flex;flex-direction:column;gap:16px;font-size:14px">
+          <div><div class="muted small" style="margin-bottom:4px">Seed hash · round #<span x-text="round"></span></div><div class="mono small" style="word-break:break-all" x-text="serverHash"></div></div>
+          <div><label for="clientSeed" class="muted small" style="display:block;margin-bottom:6px">Your client seed</label><input id="clientSeed" class="field" x-model="clientSeed"></div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+            <div><div class="muted small">Your tries</div><div class="mono" x-text="nonce"></div></div>
+            <div><div class="muted small">Last number</div><div class="mono" x-text="lastRoll === null ? '—' : pad(lastRoll)"></div></div>
+          </div>
+          <div><div class="muted small" style="margin-bottom:4px">Pot contract</div><div class="mono small">[POT CONTRACT ADDRESS]</div></div>
+          <div class="row" style="gap:8px 20px"><a href="#fair">Block explorer ↗</a><a href="#fair">Verifier ↗</a><a href="#fair">Source code ↗</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RULES -->
+    <section class="grid2" style="align-items:start">
+      <div>
+        <h2 style="margin-bottom:12px">Rules</h2>
+        <ul class="rules">
+          <li>One try costs <span x-text="ticketText"></span> USDT (or the same in BTC or ETH).</li>
+          <li>Each try draws a number from <span x-text="pad(0)"></span> to <span x-text="pad(ODDS - 1)"></span>. <span x-text="pad(0)"></span> wins the pot.</li>
+          <li>Same odds for every try: 1 in <span x-text="fmt0(ODDS)"></span>.</li>
+          <li>Every round starts with <span x-text="fmt0(SEED)"></span> USDT locked in the contract.</li>
+          <li>80% of each try grows the pot. No limit until someone wins.</li>
+          <li>Wins are paid instantly and can be withdrawn any time.</li>
+          <li>Players must be 18+.</li>
+        </ul>
+      </div>
+      <div style="padding:24px;border-radius:20px;border:1px solid var(--line);display:flex;flex-direction:column;gap:14px">
+        <h3 style="margin:0;font-weight:600;font-size:18px">Bring a friend</h3>
+        <p class="muted" style="margin:0;font-size:15px">More players, faster growth, bigger pot for whoever hits <span x-text="pad(0)"></span>.</p>
+        <div class="row" style="gap:6px">
+          <button type="button" class="btn btn-ghost" @click="share('Post ready for X.')">Share on X</button>
+          <button type="button" class="btn btn-ghost" @click="share('Message ready for Telegram.')">Telegram</button>
+          <button type="button" class="btn btn-ghost" @click="share('Link copied.')">Copy link</button>
+        </div>
+        <span class="muted small">Only play with money you can afford to lose.</span>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <span>© OnePot · 18+ · Demo build — no real funds</span>
+      <span class="row" style="gap:20px"><a href="#top">Terms</a><a href="#fair">Fairness</a><a href="#top">Support</a></span>
+    </div>
+  </footer>
+
+  <!-- MOBILE STICKY CTA -->
+  <div class="m-cta" :class="scrolled && 'show'">
+    <div style="display:flex;flex-direction:column;line-height:1.2"><span class="muted" style="font-size:12px">Jackpot</span><span style="font-weight:700;font-size:20px;letter-spacing:-.02em" x-text="fmt0(pot)"></span></div>
+    <button type="button" class="btn btn-accent" style="min-height:52px;padding:0 22px;border-radius:14px;font-size:17px" @click="tryLuck()" x-text="rolling ? 'Drawing…' : 'Try my luck'"></button>
+  </div>
+
+  <!-- DEPOSIT MODAL -->
+  <div class="modal-bg" x-show="depositOpen" x-transition.opacity @keydown.escape.window="depositOpen = false" @click.self="depositOpen = false">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="depTitle">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 id="depTitle" style="margin:0;font-size:20px">Deposit</h2>
+        <button type="button" class="btn btn-ghost" style="width:40px;padding:0;border:0" aria-label="Close" @click="depositOpen = false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="seg">
+        <template x-for="c in coins" :key="c.id">
+          <button type="button" :aria-pressed="coin === c.id" :style="coin === c.id ? 'background:var(--line2);color:var(--text)' : 'background:transparent;color:var(--muted)'" @click="coin = c.id; copied = false" x-text="c.id"></button>
+        </template>
+      </div>
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="qr" role="img" aria-label="QR code placeholder">QR</div>
+        <div style="min-width:0;display:flex;flex-direction:column;gap:8px">
+          <span class="muted small" x-text="coin + ' · ' + coinNet"></span>
+          <span class="mono small" style="word-break:break-all">[DEPOSIT ADDRESS]</span>
+          <button type="button" class="btn btn-ghost" style="align-self:flex-start;min-height:36px" @click="copied = true; setTimeout(() => copied = false, 1500)" x-text="copied ? 'Copied' : 'Copy address'"></button>
+        </div>
+      </div>
+      <p class="muted small" style="margin:0">Send only <span x-text="coin"></span> on <span x-text="coinNet"></span>. Funds appear after network confirmation.</p>
+      <button type="button" class="btn btn-accent" style="min-height:48px;border-radius:12px;font-size:15px" @click="balance += 50; depositOpen = false; result = null">Demo: receive 50 USDT</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ================= BUSINESS MODEL ================= -->
+<div id="model" hidden>
+<div id="tipbox" role="tooltip" hidden><div class="tip-l"></div><div class="tip-c"></div></div>
+<div class="bm" x-data="model()" x-cloak>
+
+  <header style="display:flex;flex-direction:column;gap:6px">
+    <span class="eyebrow">OnePot · business model</span>
+    <h1>How the jackpot makes money</h1>
+    <p class="muted" style="margin:0;max-width:640px">Change any field with a gold border and every number updates. Hover or tap any number with a dotted underline to see how it is calculated. All amounts in USDT. These are planning assumptions, not market data.</p>
+  </header>
+
+  <!-- ASSUMPTIONS -->
+  <section>
+    <h2>Assumptions</h2>
+    <div class="seedmode">
+      <span class="muted small">Starting pot for each new round</span>
+      <div class="seg2" role="radiogroup" aria-label="Starting pot for each new round">
+        <button type="button" role="radio" :aria-checked="a.seedMode === 'players'" :class="a.seedMode === 'players' && 'on'" @click="a.seedMode = 'players'">Funded by players</button>
+        <button type="button" role="radio" :aria-checked="a.seedMode === 'fixed'" :class="a.seedMode === 'fixed' && 'on'" @click="a.seedMode = 'fixed'">Fixed amount</button>
+      </div>
+      <span class="muted small" x-text="a.seedMode === 'players' ? 'Each round’s starting pot is the share set aside from the previous round. The platform never adds money after launch.' : 'Every round starts at the same amount. If players did not set aside enough, the platform pays the difference.'"></span>
+    </div>
+    <div class="inputs">
+      <template x-for="f in visibleFields" :key="f.k">
+        <label class="field">
+          <span class="muted small" x-text="f.label"></span>
+          <span class="field-row"><input type="number" step="any" x-model.number="a[f.k]"><span class="unit" x-text="f.unit"></span></span>
+        </label>
+      </template>
+      <div class="field" style="background:transparent;border-style:dashed;border-color:#2E2F38">
+        <span class="muted small">Platform fee (what is left)</span>
+        <span style="min-height:40px;display:flex;align-items:center;font-weight:600;font-size:22px" class="calc" tabindex="0" :data-logic="tips.fee.l" :data-calc="tips.fee.c" :style="{ color: feePct < 0 ? 'var(--red)' : 'var(--accent)' }" x-text="n1(feePct) + '%'"></span>
+      </div>
+      <div class="field" style="background:transparent;border-style:dashed;border-color:#2E2F38" x-show="a.seedMode === 'players'">
+        <span class="muted small">Starting pot per round (from players)</span>
+        <span style="min-height:40px;display:flex;align-items:center;font-weight:600;font-size:22px;color:var(--accent)"><span class="calc" tabindex="0" :data-logic="tips.seedEff.l" :data-calc="tips.seedEff.c" x-text="n0(r.seedEff)"></span></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ONE ROUND -->
+  <section>
+    <h2>One round, on average</h2>
+    <div class="tiles">
+      <div class="tile"><div class="muted small">Average jackpot</div><div class="tile-v"><span class="calc" tabindex="0" :data-logic="tips.avgJackpot.l" :data-calc="tips.avgJackpot.c" x-text="n0(r.avgJackpot)"></span></div><div class="muted small" x-text="'starting pot + ' + n1(a.jackpotPct) + '% of tries'"></div></div>
+      <div class="tile"><div class="muted small">Platform fee per round</div><div class="tile-v"><span class="calc" tabindex="0" :data-logic="tips.feeRound.l" :data-calc="tips.feeRound.c" x-text="n0(r.feeRound)"></span></div><div class="muted small" x-text="n0(r.handle) + ' played in a round'"></div></div>
+      <div class="tile"><div class="muted small">Platform profit per round</div><div class="tile-v" :style="'color:' + pc(r.profitRound)"><span class="calc" tabindex="0" :data-logic="tips.profitRound.l" :data-calc="tips.profitRound.c" x-text="money(r.profitRound)"></span></div><div class="muted small">after top-ups and network costs</div></div>
+      <div class="tile" x-show="a.seedMode === 'fixed'"><div class="muted small">Highest safe starting pot</div><div class="tile-v" style="color:var(--accent)"><span class="calc" tabindex="0" :data-logic="tips.maxSeed.l" :data-calc="tips.maxSeed.c" x-text="n0(r.maxSeed)"></span></div><div class="muted small">above this, each round loses money</div></div>
+      <div class="tile" x-show="a.seedMode === 'players'"><div class="muted small">Next round starts with</div><div class="tile-v" style="color:var(--accent)"><span class="calc" tabindex="0" :data-logic="tips.seedEff.l" :data-calc="tips.seedEff.c" x-text="n0(r.nextRound)"></span></div><div class="muted small">paid by this round’s players</div></div>
+    </div>
+    <div class="verdict" role="status"
+         :style="r.ok ? 'border:1px solid #1F5A4C;background:rgba(61,220,151,.06)' : 'border:1px solid #6B2A24;background:rgba(255,122,107,.07)'"
+         x-text="a.seedMode === 'players' ? 'No top-ups, ever: every round’s starting pot is paid by the players of the round before (' + n1(a.nextPct) + '% of each try). To grow it, move part of the jackpot share into the next-pot share — e.g. 70% jackpot + 20% next pot keeps the ' + n1(feePct) + '% fee and starts every round at about ' + n0(r.handle * 0.2) + '.' : r.ok ? 'The starting pot pays for itself: each round sets aside enough for the next one.' : 'Warning: the starting pot is above ' + n0(r.maxSeed) + '. Each round loses about ' + money(-r.profitRound) + ', and more players only means more rounds and bigger losses.'"></div>
+  </section>
+
+  <!-- SCENARIOS -->
+  <section>
+    <h2>Monthly forecast by scenario</h2>
+    <div class="table-wrap"><div class="table">
+      <div class="tr th"><span>Per month</span><span class="num">Slow start</span><span class="num">Base</span><span class="num">Viral</span></div>
+      <template x-for="row in scenarioInputs" :key="row.k">
+        <div class="tr" style="padding-top:8px;padding-bottom:8px">
+          <span style="font-size:14px" x-text="row.label"></span>
+          <template x-for="i in [0,1,2]" :key="i">
+            <input type="number" step="any" :aria-label="row.label + ', ' + names[i]" x-model.number="a[row.k][i]">
+          </template>
+        </div>
+      </template>
+      <template x-for="row in rows" :key="row.label">
+        <div class="tr" :style="row.bold ? 'background:var(--surface)' : ''">
+          <span :style="{ fontSize: '14px', fontWeight: row.bold ? 600 : 400, color: row.muted ? 'var(--muted)' : 'var(--text)' }" x-text="row.label"></span>
+          <template x-for="(c, i) in row.cells" :key="i">
+            <span class="num"><span class="calc" tabindex="0" :data-logic="row.label + ': ' + row.logic" :data-calc="names[i] + '\n' + c.calc" :style="'font-weight:' + (row.bold ? 600 : 400) + ';color:' + c.color" x-text="c.text"></span></span>
+          </template>
+        </div>
+      </template>
+    </div></div>
+  </section>
+
+  <!-- LUCK -->
+  <section>
+    <h2>Luck: how much one round can vary</h2>
+    <p class="muted" style="margin:0;max-width:760px">Every try has the same chance, so a round can end after a few tries or after millions. Monthly income is <strong style="color:var(--text);font-weight:600">not</strong> affected — the fee is taken on every try — but jackpot sizes and the next starting pot are. <span class="calc" tabindex="0" :data-logic="tips.before.l" :data-calc="tips.before.c" x-text="n1(luck.before) + '% of rounds end before the average'"></span>.</p>
+    <div class="table-wrap"><div class="table" style="min-width:720px">
+      <div class="tr5 th"><span>Round has ended by</span><span class="num">Share of rounds</span><span class="num">Round #1 winner gets</span><span class="num">Later winners get</span><span class="num">Next starting pot</span></div>
+      <template x-for="row in luck.rows" :key="row.p">
+        <div class="tr5" :style="row.p === 50 ? 'background:var(--surface)' : ''">
+          <span><span class="calc" tabindex="0" :data-logic="tips.lk.tries" :data-calc="row.cTries" x-text="n0(row.k) + ' tries'"></span><span class="muted small" x-show="row.p === 50"> · typical</span></span>
+          <span class="num" x-text="row.p + '%'"></span>
+          <span class="num"><span class="calc" tabindex="0" :data-logic="tips.lk.r1" :data-calc="row.cR1" x-text="n0(row.r1)"></span></span>
+          <span class="num"><span class="calc" tabindex="0" :data-logic="tips.lk.later" :data-calc="row.cLater" x-text="n0(row.later)"></span></span>
+          <span class="num"><span class="calc" tabindex="0" :data-logic="tips.lk.next" :data-calc="row.cNext" x-text="n0(row.next)"></span></span>
+        </div>
+      </template>
+    </div></div>
+  </section>
+
+  <!-- POT RESERVE -->
+  <section>
+    <h2>Pot reserve: keep the starting pot steady</h2>
+    <p class="muted" style="margin:0;max-width:760px">Instead of starting each round with whatever the last one set aside, the set-aside goes into a reserve, and every round starts at a fixed, guaranteed amount taken from it. Long rounds fill the reserve, short rounds draw it down. This simulates <span x-text="n0(SIMS)"></span> random runs of rounds with your numbers.</p>
+    <div class="inputs">
+      <label class="field"><span class="muted small">Guaranteed starting pot per round</span><span class="field-row"><input type="number" step="any" x-model.number="a.guaranteed"><span class="unit">USDT</span></span></label>
+      <label class="field"><span class="muted small">Reserve at launch</span><span class="field-row"><input type="number" step="any" x-model.number="a.reserve0"><span class="unit">USDT</span></span></label>
+      <label class="field"><span class="muted small">Rounds to test</span><span class="field-row"><input type="number" step="1" x-model.number="a.simRounds"></span></label>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="muted small">Chance the reserve runs short</div><div class="tile-v" :style="'color:' + (sim.short <= 5 ? 'var(--green)' : sim.short <= 20 ? 'var(--accent)' : 'var(--red)')"><span class="calc" tabindex="0" :data-logic="tips.simShort.l" :data-calc="tips.simShort.c" x-text="n1(sim.short) + '%'"></span></div><div class="muted small" x-text="'within ' + n0(a.simRounds) + ' rounds'"></div></div>
+      <div class="tile"><div class="muted small">Reserve after those rounds (typical)</div><div class="tile-v"><span class="calc" tabindex="0" :data-logic="tips.simMid.l" :data-calc="tips.simMid.c" x-text="n0(sim.median)"></span></div><div class="muted small">half of runs end above this</div></div>
+      <div class="tile"><div class="muted small">Reserve after those rounds (bad luck)</div><div class="tile-v"><span class="calc" tabindex="0" :data-logic="tips.simLow.l" :data-calc="tips.simLow.c" x-text="n0(sim.p10)"></span></div><div class="muted small">only 1 run in 10 ends lower</div></div>
+      <div class="tile"><div class="muted small">Average set aside per round</div><div class="tile-v" style="color:var(--accent)"><span class="calc" tabindex="0" :data-logic="tips.seedEff.l" :data-calc="tips.seedEff.c" x-text="n0(r.nextRound)"></span></div><div class="muted small" x-text="a.guaranteed < r.nextRound ? 'above the guarantee: reserve grows' : 'not above the guarantee: reserve shrinks'"></div></div>
+    </div>
+    <div class="row-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+      <button type="button" class="rerun" @click="simulate()">Run again</button>
+      <span class="muted small">Rule of thumb: keep the guarantee clearly below the average set-aside. With the defaults, 60,000 from a 300,000 reserve runs short in about 1–2% of 50-round runs.</span>
+    </div>
+  </section>
+
+  <!-- INVESTMENT -->
+  <div class="grid2">
+    <section>
+      <h2>Launch investment</h2>
+      <div class="list">
+        <div class="li"><label for="invBuild">Product build: website, Telegram app, smart contract</label><input id="invBuild" type="number" step="any" x-model.number="a.build"></div>
+        <div class="li"><label for="invMkt">Launch marketing</label><input id="invMkt" type="number" step="any" x-model.number="a.launchMkt"></div>
+        <div class="li"><label for="invFirst">First round starting pot (paid once, by you)</label><input id="invFirst" type="number" step="any" x-model.number="a.firstPot"></div>
+        <div class="li" x-show="a.seedMode === 'players'"><span>Pot reserve (keeps the starting pot steady)</span><strong class="calc" tabindex="0" :data-logic="tips.potRes.l" :data-calc="tips.potRes.c" x-text="n0(inv.potRes)"></strong></div>
+        <div class="li"><span>Running costs reserve (6 months, slow start)</span><strong class="calc" tabindex="0" :data-logic="tips.reserve.l" :data-calc="tips.reserve.c" x-text="n0(inv.reserve)"></strong></div>
+        <div class="li total"><span>Total investment</span><span style="color:var(--accent)" class="calc" tabindex="0" :data-logic="tips.total.l" :data-calc="tips.total.c" x-text="n0(inv.total)"></span></div>
+      </div>
+    </section>
+    <section>
+      <h2>Pay back</h2>
+      <div class="pay">
+        <template x-for="(x, i) in sc" :key="i">
+          <div class="tile"><div class="muted small" x-text="names[i]"></div><div class="tile-v" :style="'color:' + pc(x.profit)"><span class="calc" tabindex="0" :data-logic="'Pay back, ' + names[i] + ': ' + tips.pay[i].l" :data-calc="tips.pay[i].c" x-text="x.profit > 0 ? n1(inv.total / x.profit) + ' mo' : 'never'"></span></div><div class="muted small" x-text="'monthly ' + money(x.profit)"></div></div>
+        </template>
+      </div>
+      <p class="muted" style="margin:0;font-size:14px">One player brings in about <strong style="color:var(--text);font-weight:600" class="calc" tabindex="0" :data-logic="tips.ltv.l" :data-calc="tips.ltv.c" x-text="n1(ltv) + ' USDT'"></strong> in fees over their lifetime. Winning a new player must cost clearly less than that.</p>
+    </section>
+  </div>
+</div>
+</div>
+
+<script>
+// ---- Settings ---------------------------------------------------------
+// Demo only: no real money moves. Add ?launch=1 to the URL to see launch day.
+const CONFIG = {
+  TICKET: 1,            // USDT per try
+  ODDS: 1000000,        // 1 in N
+  SEED: 1000000,        // guaranteed starting pot (USDT)
+  DEMO_WIN_EVERY: 10    // every Nth try of the visitor wins (0 = off)
+};
+
+function app() {
+  const W = String(CONFIG.ODDS - 1).length;
+  let uid = 0;
+  const rid = () => 'pl_' + Math.floor(Math.random() * 65535).toString(16).padStart(4, '0');
+  const fmtRoll = (n) => String(n).padStart(W, '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const fresh = (launch) => ({
+    launch,
+    loggedIn: false, accountId: '', balance: 0,
+    grown: launch ? 2140.8 : 330210.4,
+    round: launch ? 1 : 12,
+    tries: launch ? 2676 : 412763,
+    players: launch ? 1284 : 184230,
+    online: launch ? 418 : 12480,
+    lastJackpot: 1912440.5,
+    hourGrowth: launch ? 2140.8 : 19240.8,
+    nonce: 0, lastRoll: null, result: null, won: 0, rolling: false, spinNum: 0, best: null,
+    depositOpen: false, coin: 'USDT', copied: false, clientSeed: 'my-lucky-seed', shareNote: '',
+    feed: launch ? [] : ['418204', '41977', '906315', '229560', '712048', '337731'].map((r) => ({ id: ++uid, who: rid(), roll: fmtRoll(+r), color: 'var(--text)' }))
+  });
+
+  return {
+    ...CONFIG,
+    ...fresh(false),
+    scrolled: false,
+    coins: [{ id: 'USDT', net: 'TRC-20' }, { id: 'BTC', net: 'Bitcoin' }, { id: 'ETH', net: 'Ethereum' }],
+
+    init() {
+      // the demo bar switches between the live round and launch day without reloading
+      window.addEventListener('onepot-mode', (e) => { Object.assign(this, fresh(!!e.detail.launch)); });
+      setInterval(() => {
+        const n = 1 + Math.floor(Math.random() * 3);
+        const add = this.TICKET * 0.8;
+        for (let i = 0; i < n; i++) this.feed.unshift({ id: ++uid, who: rid(), roll: fmtRoll(1 + Math.floor(Math.random() * (this.ODDS - 1))), color: 'var(--text)' });
+        this.feed = this.feed.slice(0, 6);
+        this.grown += add * n;
+        this.hourGrowth += add * n;
+        this.tries += n;
+        if (this.launch && Math.random() < 0.5) this.players += 1;
+        this.online = Math.max(120, this.online + Math.floor(Math.random() * 7) - 3);
+      }, 1400);
+      const onScroll = () => { this.scrolled = window.scrollY > 480; };
+      window.addEventListener('scroll', onScroll, { passive: true });
+    },
+
+    // formatting
+    fmt2(v) { return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
+    fmt0(v) { return Math.round(v).toLocaleString('en-US'); },
+    pad(n) { return n === null || n === undefined ? '' : String(n).padStart(W, '0'); },
+
+    // derived
+    get pot() { return this.SEED + this.grown; },
+    get ticketText() { return this.TICKET.toLocaleString('en-US', { maximumFractionDigits: 2 }); },
+    get badgeText() { return this.launch ? 'Round #1 · just launched · ' + this.fmt0(this.online) + ' online' : 'Round #' + this.round + ' · ' + this.fmt0(this.online) + ' online'; },
+    get potDigits() { return this.fmt2(this.pot).split('').map((ch) => ({ ch, isDigit: /[0-9]/.test(ch) })); },
+    get shown() { return this.rolling ? this.spinNum : this.lastRoll; },
+    get digits() {
+      if (this.shown === null) return [];
+      const win = !this.rolling && this.lastRoll === 0;
+      return this.pad(this.shown).split('').map((n) => ({ n, color: this.rolling ? 'var(--dim)' : (win ? 'var(--accent)' : 'var(--text)'), border: win ? 'var(--accent)' : 'var(--line2)' }));
+    },
+    get board() {
+      const b = this.launch
+        ? [{ who: 'pl_41c0', num: 18204 }, { who: 'pl_9e2a', num: 33571 }, { who: 'pl_c7d1', num: 60948 }]
+        : [{ who: 'pl_3a7c', num: 214 }, { who: 'pl_f019', num: 1882 }, { who: 'pl_77b2', num: 4019 }, { who: 'pl_e5a1', num: 6730 }, { who: 'pl_0b9d', num: 9311 }];
+      if (this.best !== null) b.push({ who: this.accountId + ' (you)', num: this.best, you: true });
+      return b.sort((a, c) => a.num - c.num);
+    },
+    get closest() { return this.board.slice(0, 5).map((c, i) => ({ rank: i + 1, who: c.who, num: this.pad(c.num), color: c.you ? 'var(--accent)' : 'var(--text)' })); },
+    get bestLine() { return this.best === null ? 'Try once to get on the board.' : 'Your best today: ' + this.pad(this.best) + ' · rank #' + (this.board.findIndex((c) => c.you) + 1); },
+    get coinNet() { return (this.coins.find((c) => c.id === this.coin) || this.coins[0]).net; },
+    get serverHash() { return this.hex('commit|onepot-round-' + this.round + '-secret'); },
+
+    // demo stand-in for HMAC-SHA256 (replace with the real verifier)
+    hex(seed) {
+      let h = 2166136261 >>> 0, out = '';
+      for (let i = 0; i < 8; i++) {
+        const str = seed + ':' + i;
+        for (let j = 0; j < str.length; j++) { h ^= str.charCodeAt(j); h = Math.imul(h, 16777619) >>> 0; }
+        out += ('00000000' + h.toString(16)).slice(-8);
+      }
+      return out;
+    },
+
+    // actions
+    login() { if (!this.loggedIn) { this.loggedIn = true; this.accountId = rid(); this.result = 'needFunds'; } },
+    share(note) { this.shareNote = note; },
+    tryLuck() {
+      if (this.rolling) return;
+      if (!this.loggedIn) { this.login(); this.depositOpen = true; return; }
+      if (this.balance < this.TICKET) { this.depositOpen = true; this.result = 'needFunds'; return; }
+      this.rolling = true; this.shareNote = ''; this.balance -= this.TICKET;
+      const spin = setInterval(() => { this.spinNum = Math.floor(Math.random() * this.ODDS); }, 70);
+      setTimeout(() => {
+        clearInterval(spin);
+        const nonce = this.nonce + 1;
+        let roll = parseInt(this.hex('onepot-round-' + this.round + '-secret|' + this.clientSeed + ':' + nonce).slice(0, 8), 16) % this.ODDS;
+        const forceWin = this.DEMO_WIN_EVERY > 0 && nonce % this.DEMO_WIN_EVERY === 0;
+        if (forceWin) roll = 0; else if (roll === 0) roll = 1;
+        this.nonce = nonce; this.lastRoll = roll; this.rolling = false;
+        if (roll === 0) {
+          this.won = this.pot + this.TICKET * 0.8;
+          this.balance += this.won; this.lastJackpot = this.won;
+          this.grown = 0; this.round += 1; this.tries = 0; this.result = 'win';
+        } else {
+          this.result = 'lose';
+          this.best = this.best === null ? roll : Math.min(this.best, roll);
+          this.grown += this.TICKET * 0.8; this.tries += 1;
+          this.feed.unshift({ id: ++uid, who: this.accountId + ' (you)', roll: fmtRoll(roll), color: 'var(--accent)' });
+          this.feed = this.feed.slice(0, 6);
+        }
+      }, 1500);
+    }
+  };
+}
+</script>
+<script>
+function model() {
+  return {
+    names: ['Slow start', 'Base', 'Viral'],
+    SIMS: 5000,
+    sim: { short: 0, median: 0, p10: 0 },
+    init() {
+      this.simulate();
+      let t = null;
+      const again = () => { clearTimeout(t); t = setTimeout(() => this.simulate(), 200); };
+      ['a.guaranteed', 'a.reserve0', 'a.simRounds', 'a.odds', 'a.ticket', 'a.nextPct'].forEach((k) => this.$watch(k, again));
+    },
+    simulate() {
+      const odds = Math.max(1, this.v(this.a.odds)), add = (this.v(this.a.nextPct) / 100) * this.v(this.a.ticket);
+      const g = this.v(this.a.guaranteed), start = this.v(this.a.reserve0);
+      const rounds = Math.max(1, Math.min(1000, Math.round(this.v(this.a.simRounds))));
+      let short = 0; const ends = [];
+      for (let t = 0; t < this.SIMS; t++) {
+        let res = start, failed = false;
+        for (let k = 0; k < rounds; k++) {
+          res -= g;
+          if (res < 0) { failed = true; break; }
+          const tries = -Math.log(1 - Math.random()) * odds; // tries until someone draws the winning number
+          res += tries * add;
+        }
+        if (failed) { short++; ends.push(0); } else ends.push(res);
+      }
+      ends.sort((x, y) => x - y);
+      this.sim = { short: 100 * short / this.SIMS, median: ends[Math.floor(ends.length * 0.5)], p10: ends[Math.floor(ends.length * 0.1)] };
+    },
+    get luck() {
+      const a = this.a, r = this.r, odds = Math.max(1, this.v(a.odds)), tk = this.v(a.ticket);
+      const jp = this.v(a.jackpotPct) / 100, nx = this.v(a.nextPct) / 100;
+      const first = this.v(a.firstPot), later = a.seedMode === 'players' ? this.v(a.guaranteed) : r.seedEff;
+      const rows = [10, 25, 50, 75, 90].map((p) => {
+        const k = -Math.log(1 - p / 100) * odds;
+        const played = k * tk;
+        return {
+          p, k, r1: first + played * jp, later: later + played * jp, next: played * nx,
+          cTries: '−ln(1 − ' + p + '%) × ' + this.n0(odds) + ' = ' + this.n0(k) + ' tries',
+          cR1: this.n0(first) + ' + ' + this.n0(played) + ' × ' + this.pct(a.jackpotPct) + ' = ' + this.n0(first + played * jp),
+          cLater: this.n0(later) + ' + ' + this.n0(played) + ' × ' + this.pct(a.jackpotPct) + ' = ' + this.n0(later + played * jp),
+          cNext: this.n0(played) + ' × ' + this.pct(a.nextPct) + ' = ' + this.n0(played * nx)
+        };
+      });
+      return { rows, before: 100 * (1 - Math.exp(-1)), first, later };
+    },
+    a: {
+      seedMode: 'players', ticket: 1, odds: 1000000, jackpotPct: 80, nextPct: 10, seed: 100000, txCost: 0.005, triesPP: 10, churnPct: 25,
+      players: [25000, 150000, 1000000], cac: [10, 2, 2], fixed: [60000, 50000, 250000],
+      build: 120000, launchMkt: 200000, firstPot: 1000000,
+      guaranteed: 60000, reserve0: 300000, simRounds: 50
+    },
+    fields: [
+      { k: 'ticket', label: 'Ticket price', unit: 'USDT' },
+      { k: 'odds', label: 'Odds (1 in N)', unit: '' },
+      { k: 'jackpotPct', label: 'Share of each try → jackpot', unit: '%' },
+      { k: 'nextPct', label: 'Share → next starting pot', unit: '%' },
+      { k: 'seed', label: 'Starting pot per round', unit: 'USDT' },
+      { k: 'txCost', label: 'Blockchain + payment cost per try', unit: 'USDT' },
+      { k: 'triesPP', label: 'Tries per player per month', unit: '' },
+      { k: 'churnPct', label: 'Players lost per month', unit: '%' }
+    ],
+    get visibleFields() { return this.a.seedMode === 'players' ? this.fields.filter((f) => f.k !== 'seed') : this.fields; },
+    scenarioInputs: [
+      { k: 'players', label: 'Paying players' },
+      { k: 'cac', label: 'Cost to win one new player' },
+      { k: 'fixed', label: 'Fixed costs (team, servers, support)' }
+    ],
+
+    n0(v) { return Math.round(+v || 0).toLocaleString('en-US'); },
+    n1(v) { return (+v || 0).toLocaleString('en-US', { maximumFractionDigits: 1 }); },
+    n2(v) { return (+v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); },
+    sg(v) { return (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 3 }); },
+    n3(v) { return (+v || 0).toLocaleString('en-US', { maximumFractionDigits: 3 }); },
+    pct(v) { return this.n1(v) + '%'; },
+    money(v) { return (v < 0 ? '−' : '') + this.n0(Math.abs(v)); },
+    pc(v) { return v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : 'var(--text)'; },
+    v(x) { return +x || 0; },
+
+    get feePct() { return 100 - this.v(this.a.jackpotPct) - this.v(this.a.nextPct); },
+    get r() {
+      const a = this.a, fee = this.feePct / 100, jp = this.v(a.jackpotPct) / 100, nx = this.v(a.nextPct) / 100;
+      const handle = this.v(a.odds) * this.v(a.ticket);
+      const feeRound = handle * fee, nextRound = handle * nx;
+      const players = a.seedMode === 'players';
+      const seedEff = players ? nextRound : this.v(a.seed);
+      const topUp = players ? 0 : Math.max(0, seedEff - nextRound);
+      const netRound = this.v(a.odds) * this.v(a.txCost);
+      const profitRound = feeRound - topUp - netRound;
+      const maxSeed = handle * (nx + fee) - netRound;
+      return { handle, seedEff, avgJackpot: seedEff + handle * jp, feeRound, nextRound, topUp, netRound, profitRound, maxSeed, ok: players || seedEff <= maxSeed };
+    },
+    get sc() {
+      const a = this.a, r = this.r, fee = this.feePct / 100, odds = Math.max(1, this.v(a.odds));
+      return [0, 1, 2].map((i) => {
+        const players = this.v(a.players[i]), cac = this.v(a.cac[i]), fixed = this.v(a.fixed[i]);
+        const tries = players * this.v(a.triesPP), played = tries * this.v(a.ticket), jackpots = tries / odds;
+        const fees = played * fee, tops = -jackpots * r.topUp, tx = -tries * this.v(a.txCost);
+        const lost = players * (this.v(a.churnPct) / 100);
+        const mkt = -lost * cac, fix = -fixed;
+        const profit = fees + tops + tx + mkt + fix;
+        const extraTop = Math.max(0, 1000000 - r.nextRound) - r.topUp;
+        const profit1M = profit - jackpots * extraTop;
+        const perPlayer = this.v(a.triesPP) * this.v(a.ticket) * fee - this.v(a.triesPP) * this.v(a.txCost) - (this.v(a.churnPct) / 100) * cac - (this.v(a.triesPP) / odds) * r.topUp;
+        return { players, cac, fixed, tries, played, jackpots, fees, tops, tx, lost, mkt, fix, profit, extraTop, profit1M, perPlayer, breakEven: perPlayer > 0 ? fixed / perPlayer : null };
+      });
+    },
+    get rows() {
+      const a = this.a, r = this.r, fee = this.feePct;
+      const t = (v) => ({ text: this.money(v), color: 'var(--text)' });
+      const s = (v) => ({ text: this.money(v), color: this.pc(v) });
+      const mk = (label, logic, fn, o) => ({
+        label, logic, bold: !!(o && o.bold), muted: !!(o && o.muted),
+        cells: this.sc.map((x) => { const c = fn(x); return { text: c.text, color: c.color, calc: c.calc }; })
+      });
+      const w = (cell, calc) => Object.assign(cell, { calc });
+      return [
+        mk('Tries', 'Paying players × tries per player per month',
+          (x) => w(t(x.tries), this.n0(x.players) + ' × ' + this.n1(a.triesPP) + ' = ' + this.n0(x.tries))),
+        mk('Money played', 'Tries × ticket price',
+          (x) => w(t(x.played), this.n0(x.tries) + ' × ' + this.n3(a.ticket) + ' = ' + this.n0(x.played))),
+        mk('Jackpots won', 'Tries ÷ odds. On average one try in N wins, so this is how many rounds end this month.',
+          (x) => w({ text: this.n1(x.jackpots), color: 'var(--text)' }, this.n0(x.tries) + ' ÷ ' + this.n0(a.odds) + ' = ' + this.n2(x.jackpots))),
+        mk('Days between jackpots', '30 days ÷ jackpots won per month',
+          (x) => w({ text: x.jackpots > 0 ? this.n1(30 / x.jackpots) : '—', color: 'var(--text)' }, x.jackpots > 0 ? '30 ÷ ' + this.n2(x.jackpots) + ' = ' + this.n1(30 / x.jackpots) : 'No jackpots: no tries this month')),
+        mk('Platform fees', 'Money played × platform fee share. This is the platform’s income.',
+          (x) => w(t(x.fees), this.n0(x.played) + ' × ' + this.pct(fee) + ' = ' + this.n0(x.fees))),
+        mk('Starting-pot top-ups', 'Jackpots won × money the platform adds to each new starting pot. The top-up is the starting pot minus what the round set aside for it (never below 0).',
+          (x) => w(t(x.tops), '−' + this.n2(x.jackpots) + ' × ' + this.n0(r.topUp) + ' = ' + this.money(x.tops) + (a.seedMode === 'players' ? '\nstarting pot is funded by players → top-up = 0' : '\ntop-up = max(0, ' + this.n0(a.seed) + ' − ' + this.n0(r.nextRound) + ') = ' + this.n0(r.topUp)))),
+        mk('Blockchain + payment costs', 'Tries × network and payment cost per try',
+          (x) => w(t(x.tx), '−' + this.n0(x.tries) + ' × ' + this.n3(a.txCost) + ' = ' + this.money(x.tx))),
+        mk('Marketing to replace lost players', 'Players lost this month × cost to win one new player. Keeps the player count steady.',
+          (x) => w(t(x.mkt), '−' + this.n0(x.players) + ' × ' + this.pct(a.churnPct) + ' × ' + this.n1(x.cac) + '\n= −' + this.n0(x.lost) + ' lost players × ' + this.n1(x.cac) + ' = ' + this.money(x.mkt))),
+        mk('Fixed costs', 'Team, servers and support, as typed in above',
+          (x) => w(t(x.fix), '−' + this.n0(x.fixed))),
+        mk('Profit per month', 'Platform fees − top-ups − network costs − marketing − fixed costs',
+          (x) => w(s(x.profit), [x.fees, x.tops, x.tx, x.mkt, x.fix].map((v, k) => (k === 0 ? this.money(v) : (v < 0 ? ' − ' : ' + ') + this.n0(Math.abs(v)))).join('') + '\n= ' + this.money(x.profit)), { bold: true }),
+        mk('Profit per year', 'Profit per month × 12',
+          (x) => w(s(x.profit * 12), this.money(x.profit) + ' × 12 = ' + this.money(x.profit * 12)), { bold: true }),
+        mk('If the starting pot were 1,000,000 (per month)', 'Same month, but every round starts at 1,000,000. Each jackpot then needs a bigger top-up from the platform.',
+          (x) => w(s(x.profit1M), this.money(x.profit) + ' − ' + this.n2(x.jackpots) + ' × ' + this.n0(x.extraTop) + ' = ' + this.money(x.profit1M) + '\nextra top-up per round = max(0, 1,000,000 − ' + this.n0(r.nextRound) + ') − ' + this.n0(r.topUp) + ' = ' + this.n0(x.extraTop)), { muted: true }),
+        mk('Players needed to break even', 'Fixed costs ÷ profit from one player per month. Profit per player = fees − network costs − share of marketing − share of top-ups. If that is 0 or less, no number of players can break even.',
+          (x) => w({ text: x.breakEven === null ? 'not reachable' : this.n0(x.breakEven), color: x.breakEven === null ? 'var(--red)' : 'var(--text)' },
+            'per player = ' + this.n1(a.triesPP) + '×' + this.n3(a.ticket) + '×' + this.pct(fee) + ' − ' + this.n1(a.triesPP) + '×' + this.n3(a.txCost) + ' − ' + this.pct(a.churnPct) + '×' + this.n1(x.cac) + ' − ' + this.n1(a.triesPP) + '÷' + this.n0(a.odds) + '×' + this.n0(r.topUp) + '\n= ' + this.sg(x.perPlayer) + (x.breakEven === null ? '  → not reachable' : '\n' + this.n0(x.fixed) + ' ÷ ' + this.sg(x.perPlayer) + ' = ' + this.n0(x.breakEven))))
+      ];
+    },
+    get inv() {
+      const boost = this.v(this.a.firstPot), reserve = 6 * this.v(this.a.fixed[0]);
+      const potRes = this.a.seedMode === 'players' ? this.v(this.a.reserve0) : 0;
+      return { boost, reserve, potRes, total: this.v(this.a.build) + this.v(this.a.launchMkt) + boost + potRes + reserve };
+    },
+    get ltv() { const c = this.v(this.a.churnPct) / 100; return c > 0 ? this.v(this.a.triesPP) * this.v(this.a.ticket) * (this.feePct / 100) / c : 0; },
+    get tips() {
+      const a = this.a, r = this.r, i = this.inv;
+      return {
+        fee: { l: 'What is left of each try after the jackpot share and the next starting pot share', c: '100% − ' + this.pct(a.jackpotPct) + ' − ' + this.pct(a.nextPct) + ' = ' + this.pct(this.feePct) },
+        before: { l: 'Chance a round ends before the average number of tries (= the odds). Most rounds are shorter than average; a few very long rounds pull the average up.', c: '1 − (1 − 1/N)^N ≈ 1 − e^−1 = ' + this.n1(this.luck.before) + '%' },
+        lk: {
+          tries: 'Number of tries by which this share of rounds has already ended. Each try wins with chance 1/N, so: tries = −ln(1 − share) × N',
+          r1: 'Round #1 winner: your first starting pot + jackpot share of everything played until the win',
+          later: 'Later winners: starting pot of a normal round' + (a.seedMode === 'players' ? ' (the guaranteed pot from the reserve)' : '') + ' + jackpot share of everything played until the win',
+          next: 'Set aside for the next starting pot: next-pot share of everything played in the round'
+        },
+        simShort: { l: 'Share of simulated runs where the reserve could not pay a guaranteed starting pot. Each round: reserve − guaranteed pot, then + next-pot share × money played (random round length).', c: 'per round: reserve − ' + this.n0(a.guaranteed) + ' + random tries × ' + this.n3(a.ticket) + ' × ' + this.pct(a.nextPct) + '\nstart ' + this.n0(a.reserve0) + ', ' + this.n0(a.simRounds) + ' rounds, ' + this.n0(this.SIMS) + ' runs\n→ ' + this.n1(this.sim.short) + '% ran short' },
+        simMid: { l: 'Median reserve at the end of the test (runs that ran short count as 0)', c: 'middle value of ' + this.n0(this.SIMS) + ' simulated runs = ' + this.n0(this.sim.median) },
+        simLow: { l: 'Bad-luck case: 9 runs in 10 end with more than this (runs that ran short count as 0)', c: '10th percentile of ' + this.n0(this.SIMS) + ' simulated runs = ' + this.n0(this.sim.p10) },
+        potRes: { l: 'Money put into the pot reserve at launch, so every round can start at the guaranteed amount even after short rounds', c: 'reserve at launch = ' + this.n0(a.reserve0) },
+        seedEff: { l: 'Starting pot paid by players: the share of each try set aside in the previous round × money played in an average round', c: this.pct(a.nextPct) + ' × ' + this.n0(r.handle) + ' = ' + this.n0(r.nextRound) + '\nmoney played = ' + this.n0(a.odds) + ' tries × ' + this.n3(a.ticket) },
+        avgJackpot: { l: 'Starting pot + jackpot share of all money played in an average round. A round lasts N tries on average (N = odds).', c: this.n0(r.seedEff) + ' + ' + this.n0(r.handle) + ' × ' + this.pct(a.jackpotPct) + ' = ' + this.n0(r.avgJackpot) + '\nmoney played = ' + this.n0(a.odds) + ' tries × ' + this.n3(a.ticket) + ' = ' + this.n0(r.handle) },
+        feeRound: { l: 'Money played in an average round × platform fee share', c: this.n0(r.handle) + ' × ' + this.pct(this.feePct) + ' = ' + this.n0(r.feeRound) },
+        profitRound: { l: 'Fee per round − top-up the platform adds to the next starting pot − network costs for all tries in the round', c: this.n0(r.feeRound) + ' − ' + this.n0(r.topUp) + ' − ' + this.n0(r.netRound) + ' = ' + this.money(r.profitRound) + (a.seedMode === 'players' ? '\ntop-up = 0 (starting pot funded by players)' : '\ntop-up = max(0, ' + this.n0(a.seed) + ' − ' + this.n0(r.nextRound) + ')') + '\nnetwork = ' + this.n0(a.odds) + ' × ' + this.n3(a.txCost) },
+        maxSeed: { l: 'The biggest starting pot a round can fund on its own: what it sets aside for the next pot + the whole fee − network costs', c: this.n0(r.handle) + ' × (' + this.pct(a.nextPct) + ' + ' + this.pct(this.feePct) + ') − ' + this.n0(r.netRound) + ' = ' + this.n0(r.maxSeed) },
+        boost: { l: 'One-time extra money so the very first pot shows 1,000,000. Paid once at launch, never again.', c: 'max(0, 1,000,000 − ' + this.n0(r.seedEff) + ') = ' + this.n0(i.boost) },
+        reserve: { l: '6 months of fixed costs in the Slow start scenario, as a safety cushion', c: '6 × ' + this.n0(a.fixed[0]) + ' = ' + this.n0(i.reserve) },
+        total: { l: 'Product build + launch marketing + first round starting pot + pot reserve + running costs reserve', c: this.n0(a.build) + ' + ' + this.n0(a.launchMkt) + ' + ' + this.n0(i.boost) + ' + ' + this.n0(i.potRes) + ' + ' + this.n0(i.reserve) + ' = ' + this.n0(i.total) },
+        pay: this.sc.map((x) => ({ l: 'Total investment ÷ monthly profit. "Never" when the month makes a loss.', c: x.profit > 0 ? this.n0(i.total) + ' ÷ ' + this.n0(x.profit) + ' = ' + this.n1(i.total / x.profit) + ' months' : 'monthly profit ' + this.money(x.profit) + ' → never' })),
+        ltv: { l: 'Fees from one player per month × how long an average player stays (1 ÷ players lost per month)', c: this.n1(a.triesPP) + ' × ' + this.n3(a.ticket) + ' × ' + this.pct(this.feePct) + ' ÷ ' + this.pct(a.churnPct) + ' = ' + this.n1(this.ltv) + '\nstays about ' + (this.v(a.churnPct) > 0 ? this.n1(100 / this.v(a.churnPct)) : '∞') + ' months' }
+      };
+    }
+  };
+}
+</script>
+<script>
+
+// ---- Tooltips: show the logic and the live formula behind each calculated number ----
+(function () {
+  const box = document.getElementById('tipbox');
+  const L = box.querySelector('.tip-l'), C = box.querySelector('.tip-c');
+  let cur = null;
+  function show(el) {
+    cur = el;
+    L.textContent = el.dataset.logic || '';
+    C.textContent = el.dataset.calc || '';
+    box.hidden = false;
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    let x = r.left + r.width / 2 - b.width / 2;
+    x = Math.max(8, Math.min(x, window.innerWidth - b.width - 8));
+    let y = r.bottom + 8;
+    if (y + b.height > window.innerHeight - 8) y = r.top - b.height - 8;
+    box.style.left = x + 'px'; box.style.top = Math.max(8, y) + 'px';
+  }
+  function hide() { cur = null; box.hidden = true; }
+  const root = document.getElementById('model');
+  root.addEventListener('mouseover', (e) => { const el = e.target.closest('.calc'); if (el) show(el); });
+  root.addEventListener('mouseout', (e) => { const el = e.target.closest('.calc'); if (el && !el.contains(e.relatedTarget)) hide(); });
+  root.addEventListener('focusin', (e) => { const el = e.target.closest('.calc'); if (el) show(el); });
+  root.addEventListener('focusout', hide);
+  root.addEventListener('click', (e) => { const el = e.target.closest('.calc'); if (el) { if (cur === el) hide(); else show(el); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+  window.addEventListener('scroll', hide, { passive: true });
+  // keep an open tooltip in step while numbers change
+  root.addEventListener('input', () => { if (cur) setTimeout(() => cur && show(cur), 0); });
+})();
+// ---- Demo switcher: one file, three views, no page reloads ----
+(function () {
+  const tabs = document.querySelectorAll('.demo-tabs [data-view]');
+  const player = document.getElementById('player');
+  const model = document.getElementById('model');
+  let mode = 'player'; // which player mode is loaded: 'player' or 'launch'
+  function show(view) {
+    const isModel = view === 'model';
+    player.hidden = isModel;
+    model.hidden = !isModel;
+    if (!isModel && view !== mode) {
+      mode = view;
+      window.dispatchEvent(new CustomEvent('onepot-mode', { detail: { launch: view === 'launch' } }));
+    }
+    tabs.forEach((t) => {
+      const on = t.dataset.view === view;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    window.scrollTo(0, 0);
+  }
+  tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.view)));
+})();
+</script>
+<!-- Alpine.js 3.14.1 (MIT), embedded so the demo works offline -->
+<script>(()=>{var rt=!1,nt=!1,U=[],it=-1;function qt(e){Cn(e)}function Cn(e){U.includes(e)||U.push(e),Tn()}function Ee(e){let t=U.indexOf(e);t!==-1&&t>it&&U.splice(t,1)}function Tn(){!nt&&!rt&&(rt=!0,queueMicrotask(Rn))}function Rn(){rt=!1,nt=!0;for(let e=0;e<U.length;e++)U[e](),it=e;U.length=0,it=-1,nt=!1}var R,D,L,st,ot=!0;function Ut(e){ot=!1,e(),ot=!0}function Wt(e){R=e.reactive,L=e.release,D=t=>e.effect(t,{scheduler:r=>{ot?qt(r):r()}}),st=e.raw}function at(e){D=e}function Gt(e){let t=()=>{};return[n=>{let i=D(n);return e._x_effects||(e._x_effects=new Set,e._x_runEffects=()=>{e._x_effects.forEach(o=>o())}),e._x_effects.add(i),t=()=>{i!==void 0&&(e._x_effects.delete(i),L(i))},i},()=>{t()}]}function ve(e,t){let r=!0,n,i=D(()=>{let o=e();JSON.stringify(o),r?n=o:queueMicrotask(()=>{t(o,n),n=o}),r=!1});return()=>L(i)}var Jt=[],Yt=[],Xt=[];function Zt(e){Xt.push(e)}function ee(e,t){typeof t=="function"?(e._x_cleanups||(e._x_cleanups=[]),e._x_cleanups.push(t)):(t=e,Yt.push(t))}function Ae(e){Jt.push(e)}function Oe(e,t,r){e._x_attributeCleanups||(e._x_attributeCleanups={}),e._x_attributeCleanups[t]||(e._x_attributeCleanups[t]=[]),e._x_attributeCleanups[t].push(r)}function ct(e,t){e._x_attributeCleanups&&Object.entries(e._x_attributeCleanups).forEach(([r,n])=>{(t===void 0||t.includes(r))&&(n.forEach(i=>i()),delete e._x_attributeCleanups[r])})}function Qt(e){if(e._x_cleanups)for(;e._x_cleanups.length;)e._x_cleanups.pop()()}var lt=new MutationObserver(pt),ut=!1;function le(){lt.observe(document,{subtree:!0,childList:!0,attributes:!0,attributeOldValue:!0}),ut=!0}function ft(){Mn(),lt.disconnect(),ut=!1}var ce=[];function Mn(){let e=lt.takeRecords();ce.push(()=>e.length>0&&pt(e));let t=ce.length;queueMicrotask(()=>{if(ce.length===t)for(;ce.length>0;)ce.shift()()})}function _(e){if(!ut)return e();ft();let t=e();return le(),t}var dt=!1,Se=[];function er(){dt=!0}function tr(){dt=!1,pt(Se),Se=[]}function pt(e){if(dt){Se=Se.concat(e);return}let t=new Set,r=new Set,n=new Map,i=new Map;for(let o=0;o<e.length;o++)if(!e[o].target._x_ignoreMutationObserver&&(e[o].type==="childList"&&(e[o].addedNodes.forEach(s=>s.nodeType===1&&t.add(s)),e[o].removedNodes.forEach(s=>s.nodeType===1&&r.add(s))),e[o].type==="attributes")){let s=e[o].target,a=e[o].attributeName,c=e[o].oldValue,l=()=>{n.has(s)||n.set(s,[]),n.get(s).push({name:a,value:s.getAttribute(a)})},u=()=>{i.has(s)||i.set(s,[]),i.get(s).push(a)};s.hasAttribute(a)&&c===null?l():s.hasAttribute(a)?(u(),l()):u()}i.forEach((o,s)=>{ct(s,o)}),n.forEach((o,s)=>{Jt.forEach(a=>a(s,o))});for(let o of r)t.has(o)||Yt.forEach(s=>s(o));t.forEach(o=>{o._x_ignoreSelf=!0,o._x_ignore=!0});for(let o of t)r.has(o)||o.isConnected&&(delete o._x_ignoreSelf,delete o._x_ignore,Xt.forEach(s=>s(o)),o._x_ignore=!0,o._x_ignoreSelf=!0);t.forEach(o=>{delete o._x_ignoreSelf,delete o._x_ignore}),t=null,r=null,n=null,i=null}function Ce(e){return F(j(e))}function P(e,t,r){return e._x_dataStack=[t,...j(r||e)],()=>{e._x_dataStack=e._x_dataStack.filter(n=>n!==t)}}function j(e){return e._x_dataStack?e._x_dataStack:typeof ShadowRoot=="function"&&e instanceof ShadowRoot?j(e.host):e.parentNode?j(e.parentNode):[]}function F(e){return new Proxy({objects:e},Nn)}var Nn={ownKeys({objects:e}){return Array.from(new Set(e.flatMap(t=>Object.keys(t))))},has({objects:e},t){return t==Symbol.unscopables?!1:e.some(r=>Object.prototype.hasOwnProperty.call(r,t)||Reflect.has(r,t))},get({objects:e},t,r){return t=="toJSON"?Dn:Reflect.get(e.find(n=>Reflect.has(n,t))||{},t,r)},set({objects:e},t,r,n){let i=e.find(s=>Object.prototype.hasOwnProperty.call(s,t))||e[e.length-1],o=Object.getOwnPropertyDescriptor(i,t);return o?.set&&o?.get?o.set.call(n,r)||!0:Reflect.set(i,t,r)}};function Dn(){return Reflect.ownKeys(this).reduce((t,r)=>(t[r]=Reflect.get(this,r),t),{})}function Te(e){let t=n=>typeof n=="object"&&!Array.isArray(n)&&n!==null,r=(n,i="")=>{Object.entries(Object.getOwnPropertyDescriptors(n)).forEach(([o,{value:s,enumerable:a}])=>{if(a===!1||s===void 0||typeof s=="object"&&s!==null&&s.__v_skip)return;let c=i===""?o:`${i}.${o}`;typeof s=="object"&&s!==null&&s._x_interceptor?n[o]=s.initialize(e,c,o):t(s)&&s!==n&&!(s instanceof Element)&&r(s,c)})};return r(e)}function Re(e,t=()=>{}){let r={initialValue:void 0,_x_interceptor:!0,initialize(n,i,o){return e(this.initialValue,()=>Pn(n,i),s=>mt(n,i,s),i,o)}};return t(r),n=>{if(typeof n=="object"&&n!==null&&n._x_interceptor){let i=r.initialize.bind(r);r.initialize=(o,s,a)=>{let c=n.initialize(o,s,a);return r.initialValue=c,i(o,s,a)}}else r.initialValue=n;return r}}function Pn(e,t){return t.split(".").reduce((r,n)=>r[n],e)}function mt(e,t,r){if(typeof t=="string"&&(t=t.split(".")),t.length===1)e[t[0]]=r;else{if(t.length===0)throw error;return e[t[0]]||(e[t[0]]={}),mt(e[t[0]],t.slice(1),r)}}var rr={};function y(e,t){rr[e]=t}function ue(e,t){return Object.entries(rr).forEach(([r,n])=>{let i=null;function o(){if(i)return i;{let[s,a]=_t(t);return i={interceptor:Re,...s},ee(t,a),i}}Object.defineProperty(e,`$${r}`,{get(){return n(t,o())},enumerable:!1})}),e}function nr(e,t,r,...n){try{return r(...n)}catch(i){te(i,e,t)}}function te(e,t,r=void 0){e=Object.assign(e??{message:"No error message given."},{el:t,expression:r}),console.warn(`Alpine Expression Error: ${e.message}
+
+${r?'Expression: "'+r+`"
+
+`:""}`,t),setTimeout(()=>{throw e},0)}var Me=!0;function De(e){let t=Me;Me=!1;let r=e();return Me=t,r}function M(e,t,r={}){let n;return x(e,t)(i=>n=i,r),n}function x(...e){return ir(...e)}var ir=gt;function or(e){ir=e}function gt(e,t){let r={};ue(r,e);let n=[r,...j(e)],i=typeof t=="function"?In(n,t):Ln(n,t,e);return nr.bind(null,e,t,i)}function In(e,t){return(r=()=>{},{scope:n={},params:i=[]}={})=>{let o=t.apply(F([n,...e]),i);Ne(r,o)}}var ht={};function kn(e,t){if(ht[e])return ht[e];let r=Object.getPrototypeOf(async function(){}).constructor,n=/^[\n\s]*if.*\(.*\)/.test(e.trim())||/^(let|const)\s/.test(e.trim())?`(async()=>{ ${e} })()`:e,o=(()=>{try{let s=new r(["__self","scope"],`with (scope) { __self.result = ${n} }; __self.finished = true; return __self.result;`);return Object.defineProperty(s,"name",{value:`[Alpine] ${e}`}),s}catch(s){return te(s,t,e),Promise.resolve()}})();return ht[e]=o,o}function Ln(e,t,r){let n=kn(t,r);return(i=()=>{},{scope:o={},params:s=[]}={})=>{n.result=void 0,n.finished=!1;let a=F([o,...e]);if(typeof n=="function"){let c=n(n,a).catch(l=>te(l,r,t));n.finished?(Ne(i,n.result,a,s,r),n.result=void 0):c.then(l=>{Ne(i,l,a,s,r)}).catch(l=>te(l,r,t)).finally(()=>n.result=void 0)}}}function Ne(e,t,r,n,i){if(Me&&typeof t=="function"){let o=t.apply(r,n);o instanceof Promise?o.then(s=>Ne(e,s,r,n)).catch(s=>te(s,i,t)):e(o)}else typeof t=="object"&&t instanceof Promise?t.then(o=>e(o)):e(t)}var bt="x-";function C(e=""){return bt+e}function sr(e){bt=e}var Pe={};function d(e,t){return Pe[e]=t,{before(r){if(!Pe[r]){console.warn(String.raw`Cannot find directive \`${r}\`. \`${e}\` will use the default order of execution`);return}let n=W.indexOf(r);W.splice(n>=0?n:W.indexOf("DEFAULT"),0,e)}}}function ar(e){return Object.keys(Pe).includes(e)}function de(e,t,r){if(t=Array.from(t),e._x_virtualDirectives){let o=Object.entries(e._x_virtualDirectives).map(([a,c])=>({name:a,value:c})),s=wt(o);o=o.map(a=>s.find(c=>c.name===a.name)?{name:`x-bind:${a.name}`,value:`"${a.value}"`}:a),t=t.concat(o)}let n={};return t.map(ur((o,s)=>n[o]=s)).filter(dr).map(jn(n,r)).sort(Fn).map(o=>$n(e,o))}function wt(e){return Array.from(e).map(ur()).filter(t=>!dr(t))}var xt=!1,fe=new Map,cr=Symbol();function lr(e){xt=!0;let t=Symbol();cr=t,fe.set(t,[]);let r=()=>{for(;fe.get(t).length;)fe.get(t).shift()();fe.delete(t)},n=()=>{xt=!1,r()};e(r),n()}function _t(e){let t=[],r=a=>t.push(a),[n,i]=Gt(e);return t.push(i),[{Alpine:B,effect:n,cleanup:r,evaluateLater:x.bind(x,e),evaluate:M.bind(M,e)},()=>t.forEach(a=>a())]}function $n(e,t){let r=()=>{},n=Pe[t.type]||r,[i,o]=_t(e);Oe(e,t.original,o);let s=()=>{e._x_ignore||e._x_ignoreSelf||(n.inline&&n.inline(e,t,i),n=n.bind(n,e,t,i),xt?fe.get(cr).push(n):n())};return s.runCleanups=o,s}var Ie=(e,t)=>({name:r,value:n})=>(r.startsWith(e)&&(r=r.replace(e,t)),{name:r,value:n}),ke=e=>e;function ur(e=()=>{}){return({name:t,value:r})=>{let{name:n,value:i}=fr.reduce((o,s)=>s(o),{name:t,value:r});return n!==t&&e(n,t),{name:n,value:i}}}var fr=[];function re(e){fr.push(e)}function dr({name:e}){return pr().test(e)}var pr=()=>new RegExp(`^${bt}([^:^.]+)\\b`);function jn(e,t){return({name:r,value:n})=>{let i=r.match(pr()),o=r.match(/:([a-zA-Z0-9\-_:]+)/),s=r.match(/\.[^.\]]+(?=[^\]]*$)/g)||[],a=t||e[r]||r;return{type:i?i[1]:null,value:o?o[1]:null,modifiers:s.map(c=>c.replace(".","")),expression:n,original:a}}}var yt="DEFAULT",W=["ignore","ref","data","id","anchor","bind","init","for","model","modelable","transition","show","if",yt,"teleport"];function Fn(e,t){let r=W.indexOf(e.type)===-1?yt:e.type,n=W.indexOf(t.type)===-1?yt:t.type;return W.indexOf(r)-W.indexOf(n)}function G(e,t,r={}){e.dispatchEvent(new CustomEvent(t,{detail:r,bubbles:!0,composed:!0,cancelable:!0}))}function T(e,t){if(typeof ShadowRoot=="function"&&e instanceof ShadowRoot){Array.from(e.children).forEach(i=>T(i,t));return}let r=!1;if(t(e,()=>r=!0),r)return;let n=e.firstElementChild;for(;n;)T(n,t,!1),n=n.nextElementSibling}function E(e,...t){console.warn(`Alpine Warning: ${e}`,...t)}var mr=!1;function _r(){mr&&E("Alpine has already been initialized on this page. Calling Alpine.start() more than once can cause problems."),mr=!0,document.body||E("Unable to initialize. Trying to load Alpine before `<body>` is available. Did you forget to add `defer` in Alpine's `<script>` tag?"),G(document,"alpine:init"),G(document,"alpine:initializing"),le(),Zt(t=>S(t,T)),ee(t=>vt(t)),Ae((t,r)=>{de(t,r).forEach(n=>n())});let e=t=>!J(t.parentElement,!0);Array.from(document.querySelectorAll(xr().join(","))).filter(e).forEach(t=>{S(t)}),G(document,"alpine:initialized"),setTimeout(()=>{Bn()})}var Et=[],hr=[];function gr(){return Et.map(e=>e())}function xr(){return Et.concat(hr).map(e=>e())}function Le(e){Et.push(e)}function $e(e){hr.push(e)}function J(e,t=!1){return z(e,r=>{if((t?xr():gr()).some(i=>r.matches(i)))return!0})}function z(e,t){if(e){if(t(e))return e;if(e._x_teleportBack&&(e=e._x_teleportBack),!!e.parentElement)return z(e.parentElement,t)}}function yr(e){return gr().some(t=>e.matches(t))}var br=[];function wr(e){br.push(e)}function S(e,t=T,r=()=>{}){lr(()=>{t(e,(n,i)=>{r(n,i),br.forEach(o=>o(n,i)),de(n,n.attributes).forEach(o=>o()),n._x_ignore&&i()})})}function vt(e,t=T){t(e,r=>{ct(r),Qt(r)})}function Bn(){[["ui","dialog",["[x-dialog], [x-popover]"]],["anchor","anchor",["[x-anchor]"]],["sort","sort",["[x-sort]"]]].forEach(([t,r,n])=>{ar(r)||n.some(i=>{if(document.querySelector(i))return E(`found "${i}", but missing ${t} plugin`),!0})})}var St=[],At=!1;function ne(e=()=>{}){return queueMicrotask(()=>{At||setTimeout(()=>{je()})}),new Promise(t=>{St.push(()=>{e(),t()})})}function je(){for(At=!1;St.length;)St.shift()()}function Er(){At=!0}function pe(e,t){return Array.isArray(t)?vr(e,t.join(" ")):typeof t=="object"&&t!==null?zn(e,t):typeof t=="function"?pe(e,t()):vr(e,t)}function vr(e,t){let r=o=>o.split(" ").filter(Boolean),n=o=>o.split(" ").filter(s=>!e.classList.contains(s)).filter(Boolean),i=o=>(e.classList.add(...o),()=>{e.classList.remove(...o)});return t=t===!0?t="":t||"",i(n(t))}function zn(e,t){let r=a=>a.split(" ").filter(Boolean),n=Object.entries(t).flatMap(([a,c])=>c?r(a):!1).filter(Boolean),i=Object.entries(t).flatMap(([a,c])=>c?!1:r(a)).filter(Boolean),o=[],s=[];return i.forEach(a=>{e.classList.contains(a)&&(e.classList.remove(a),s.push(a))}),n.forEach(a=>{e.classList.contains(a)||(e.classList.add(a),o.push(a))}),()=>{s.forEach(a=>e.classList.add(a)),o.forEach(a=>e.classList.remove(a))}}function Y(e,t){return typeof t=="object"&&t!==null?Kn(e,t):Hn(e,t)}function Kn(e,t){let r={};return Object.entries(t).forEach(([n,i])=>{r[n]=e.style[n],n.startsWith("--")||(n=Vn(n)),e.style.setProperty(n,i)}),setTimeout(()=>{e.style.length===0&&e.removeAttribute("style")}),()=>{Y(e,r)}}function Hn(e,t){let r=e.getAttribute("style",t);return e.setAttribute("style",t),()=>{e.setAttribute("style",r||"")}}function Vn(e){return e.replace(/([a-z])([A-Z])/g,"$1-$2").toLowerCase()}function me(e,t=()=>{}){let r=!1;return function(){r?t.apply(this,arguments):(r=!0,e.apply(this,arguments))}}d("transition",(e,{value:t,modifiers:r,expression:n},{evaluate:i})=>{typeof n=="function"&&(n=i(n)),n!==!1&&(!n||typeof n=="boolean"?Un(e,r,t):qn(e,n,t))});function qn(e,t,r){Sr(e,pe,""),{enter:i=>{e._x_transition.enter.during=i},"enter-start":i=>{e._x_transition.enter.start=i},"enter-end":i=>{e._x_transition.enter.end=i},leave:i=>{e._x_transition.leave.during=i},"leave-start":i=>{e._x_transition.leave.start=i},"leave-end":i=>{e._x_transition.leave.end=i}}[r](t)}function Un(e,t,r){Sr(e,Y);let n=!t.includes("in")&&!t.includes("out")&&!r,i=n||t.includes("in")||["enter"].includes(r),o=n||t.includes("out")||["leave"].includes(r);t.includes("in")&&!n&&(t=t.filter((g,b)=>b<t.indexOf("out"))),t.includes("out")&&!n&&(t=t.filter((g,b)=>b>t.indexOf("out")));let s=!t.includes("opacity")&&!t.includes("scale"),a=s||t.includes("opacity"),c=s||t.includes("scale"),l=a?0:1,u=c?_e(t,"scale",95)/100:1,p=_e(t,"delay",0)/1e3,m=_e(t,"origin","center"),w="opacity, transform",$=_e(t,"duration",150)/1e3,we=_e(t,"duration",75)/1e3,f="cubic-bezier(0.4, 0.0, 0.2, 1)";i&&(e._x_transition.enter.during={transformOrigin:m,transitionDelay:`${p}s`,transitionProperty:w,transitionDuration:`${$}s`,transitionTimingFunction:f},e._x_transition.enter.start={opacity:l,transform:`scale(${u})`},e._x_transition.enter.end={opacity:1,transform:"scale(1)"}),o&&(e._x_transition.leave.during={transformOrigin:m,transitionDelay:`${p}s`,transitionProperty:w,transitionDuration:`${we}s`,transitionTimingFunction:f},e._x_transition.leave.start={opacity:1,transform:"scale(1)"},e._x_transition.leave.end={opacity:l,transform:`scale(${u})`})}function Sr(e,t,r={}){e._x_transition||(e._x_transition={enter:{during:r,start:r,end:r},leave:{during:r,start:r,end:r},in(n=()=>{},i=()=>{}){Fe(e,t,{during:this.enter.during,start:this.enter.start,end:this.enter.end},n,i)},out(n=()=>{},i=()=>{}){Fe(e,t,{during:this.leave.during,start:this.leave.start,end:this.leave.end},n,i)}})}window.Element.prototype._x_toggleAndCascadeWithTransitions=function(e,t,r,n){let i=document.visibilityState==="visible"?requestAnimationFrame:setTimeout,o=()=>i(r);if(t){e._x_transition&&(e._x_transition.enter||e._x_transition.leave)?e._x_transition.enter&&(Object.entries(e._x_transition.enter.during).length||Object.entries(e._x_transition.enter.start).length||Object.entries(e._x_transition.enter.end).length)?e._x_transition.in(r):o():e._x_transition?e._x_transition.in(r):o();return}e._x_hidePromise=e._x_transition?new Promise((s,a)=>{e._x_transition.out(()=>{},()=>s(n)),e._x_transitioning&&e._x_transitioning.beforeCancel(()=>a({isFromCancelledTransition:!0}))}):Promise.resolve(n),queueMicrotask(()=>{let s=Ar(e);s?(s._x_hideChildren||(s._x_hideChildren=[]),s._x_hideChildren.push(e)):i(()=>{let a=c=>{let l=Promise.all([c._x_hidePromise,...(c._x_hideChildren||[]).map(a)]).then(([u])=>u?.());return delete c._x_hidePromise,delete c._x_hideChildren,l};a(e).catch(c=>{if(!c.isFromCancelledTransition)throw c})})})};function Ar(e){let t=e.parentNode;if(t)return t._x_hidePromise?t:Ar(t)}function Fe(e,t,{during:r,start:n,end:i}={},o=()=>{},s=()=>{}){if(e._x_transitioning&&e._x_transitioning.cancel(),Object.keys(r).length===0&&Object.keys(n).length===0&&Object.keys(i).length===0){o(),s();return}let a,c,l;Wn(e,{start(){a=t(e,n)},during(){c=t(e,r)},before:o,end(){a(),l=t(e,i)},after:s,cleanup(){c(),l()}})}function Wn(e,t){let r,n,i,o=me(()=>{_(()=>{r=!0,n||t.before(),i||(t.end(),je()),t.after(),e.isConnected&&t.cleanup(),delete e._x_transitioning})});e._x_transitioning={beforeCancels:[],beforeCancel(s){this.beforeCancels.push(s)},cancel:me(function(){for(;this.beforeCancels.length;)this.beforeCancels.shift()();o()}),finish:o},_(()=>{t.start(),t.during()}),Er(),requestAnimationFrame(()=>{if(r)return;let s=Number(getComputedStyle(e).transitionDuration.replace(/,.*/,"").replace("s",""))*1e3,a=Number(getComputedStyle(e).transitionDelay.replace(/,.*/,"").replace("s",""))*1e3;s===0&&(s=Number(getComputedStyle(e).animationDuration.replace("s",""))*1e3),_(()=>{t.before()}),n=!0,requestAnimationFrame(()=>{r||(_(()=>{t.end()}),je(),setTimeout(e._x_transitioning.finish,s+a),i=!0)})})}function _e(e,t,r){if(e.indexOf(t)===-1)return r;let n=e[e.indexOf(t)+1];if(!n||t==="scale"&&isNaN(n))return r;if(t==="duration"||t==="delay"){let i=n.match(/([0-9]+)ms/);if(i)return i[1]}return t==="origin"&&["top","right","left","center","bottom"].includes(e[e.indexOf(t)+2])?[n,e[e.indexOf(t)+2]].join(" "):n}var I=!1;function A(e,t=()=>{}){return(...r)=>I?t(...r):e(...r)}function Or(e){return(...t)=>I&&e(...t)}var Cr=[];function K(e){Cr.push(e)}function Tr(e,t){Cr.forEach(r=>r(e,t)),I=!0,Mr(()=>{S(t,(r,n)=>{n(r,()=>{})})}),I=!1}var Be=!1;function Rr(e,t){t._x_dataStack||(t._x_dataStack=e._x_dataStack),I=!0,Be=!0,Mr(()=>{Gn(t)}),I=!1,Be=!1}function Gn(e){let t=!1;S(e,(n,i)=>{T(n,(o,s)=>{if(t&&yr(o))return s();t=!0,i(o,s)})})}function Mr(e){let t=D;at((r,n)=>{let i=t(r);return L(i),()=>{}}),e(),at(t)}function he(e,t,r,n=[]){switch(e._x_bindings||(e._x_bindings=R({})),e._x_bindings[t]=r,t=n.includes("camel")?ri(t):t,t){case"value":Jn(e,r);break;case"style":Xn(e,r);break;case"class":Yn(e,r);break;case"selected":case"checked":Zn(e,t,r);break;default:Dr(e,t,r);break}}function Jn(e,t){if(e.type==="radio")e.attributes.value===void 0&&(e.value=t),window.fromModel&&(typeof t=="boolean"?e.checked=ge(e.value)===t:e.checked=Nr(e.value,t));else if(e.type==="checkbox")Number.isInteger(t)?e.value=t:!Array.isArray(t)&&typeof t!="boolean"&&![null,void 0].includes(t)?e.value=String(t):Array.isArray(t)?e.checked=t.some(r=>Nr(r,e.value)):e.checked=!!t;else if(e.tagName==="SELECT")ti(e,t);else{if(e.value===t)return;e.value=t===void 0?"":t}}function Yn(e,t){e._x_undoAddedClasses&&e._x_undoAddedClasses(),e._x_undoAddedClasses=pe(e,t)}function Xn(e,t){e._x_undoAddedStyles&&e._x_undoAddedStyles(),e._x_undoAddedStyles=Y(e,t)}function Zn(e,t,r){Dr(e,t,r),ei(e,t,r)}function Dr(e,t,r){[null,void 0,!1].includes(r)&&ni(t)?e.removeAttribute(t):(Pr(t)&&(r=t),Qn(e,t,r))}function Qn(e,t,r){e.getAttribute(t)!=r&&e.setAttribute(t,r)}function ei(e,t,r){e[t]!==r&&(e[t]=r)}function ti(e,t){let r=[].concat(t).map(n=>n+"");Array.from(e.options).forEach(n=>{n.selected=r.includes(n.value)})}function ri(e){return e.toLowerCase().replace(/-(\w)/g,(t,r)=>r.toUpperCase())}function Nr(e,t){return e==t}function ge(e){return[1,"1","true","on","yes",!0].includes(e)?!0:[0,"0","false","off","no",!1].includes(e)?!1:e?Boolean(e):null}function Pr(e){return["disabled","checked","required","readonly","open","selected","autofocus","itemscope","multiple","novalidate","allowfullscreen","allowpaymentrequest","formnovalidate","autoplay","controls","loop","muted","playsinline","default","ismap","reversed","async","defer","nomodule"].includes(e)}function ni(e){return!["aria-pressed","aria-checked","aria-expanded","aria-selected"].includes(e)}function Ir(e,t,r){return e._x_bindings&&e._x_bindings[t]!==void 0?e._x_bindings[t]:Lr(e,t,r)}function kr(e,t,r,n=!0){if(e._x_bindings&&e._x_bindings[t]!==void 0)return e._x_bindings[t];if(e._x_inlineBindings&&e._x_inlineBindings[t]!==void 0){let i=e._x_inlineBindings[t];return i.extract=n,De(()=>M(e,i.expression))}return Lr(e,t,r)}function Lr(e,t,r){let n=e.getAttribute(t);return n===null?typeof r=="function"?r():r:n===""?!0:Pr(t)?!![t,"true"].includes(n):n}function ze(e,t){var r;return function(){var n=this,i=arguments,o=function(){r=null,e.apply(n,i)};clearTimeout(r),r=setTimeout(o,t)}}function Ke(e,t){let r;return function(){let n=this,i=arguments;r||(e.apply(n,i),r=!0,setTimeout(()=>r=!1,t))}}function He({get:e,set:t},{get:r,set:n}){let i=!0,o,s,a=D(()=>{let c=e(),l=r();if(i)n(Ot(c)),i=!1;else{let u=JSON.stringify(c),p=JSON.stringify(l);u!==o?n(Ot(c)):u!==p&&t(Ot(l))}o=JSON.stringify(e()),s=JSON.stringify(r())});return()=>{L(a)}}function Ot(e){return typeof e=="object"?JSON.parse(JSON.stringify(e)):e}function $r(e){(Array.isArray(e)?e:[e]).forEach(r=>r(B))}var X={},jr=!1;function Fr(e,t){if(jr||(X=R(X),jr=!0),t===void 0)return X[e];X[e]=t,typeof t=="object"&&t!==null&&t.hasOwnProperty("init")&&typeof t.init=="function"&&X[e].init(),Te(X[e])}function Br(){return X}var zr={};function Kr(e,t){let r=typeof t!="function"?()=>t:t;return e instanceof Element?Ct(e,r()):(zr[e]=r,()=>{})}function Hr(e){return Object.entries(zr).forEach(([t,r])=>{Object.defineProperty(e,t,{get(){return(...n)=>r(...n)}})}),e}function Ct(e,t,r){let n=[];for(;n.length;)n.pop()();let i=Object.entries(t).map(([s,a])=>({name:s,value:a})),o=wt(i);return i=i.map(s=>o.find(a=>a.name===s.name)?{name:`x-bind:${s.name}`,value:`"${s.value}"`}:s),de(e,i,r).map(s=>{n.push(s.runCleanups),s()}),()=>{for(;n.length;)n.pop()()}}var Vr={};function qr(e,t){Vr[e]=t}function Ur(e,t){return Object.entries(Vr).forEach(([r,n])=>{Object.defineProperty(e,r,{get(){return(...i)=>n.bind(t)(...i)},enumerable:!1})}),e}var ii={get reactive(){return R},get release(){return L},get effect(){return D},get raw(){return st},version:"3.14.1",flushAndStopDeferringMutations:tr,dontAutoEvaluateFunctions:De,disableEffectScheduling:Ut,startObservingMutations:le,stopObservingMutations:ft,setReactivityEngine:Wt,onAttributeRemoved:Oe,onAttributesAdded:Ae,closestDataStack:j,skipDuringClone:A,onlyDuringClone:Or,addRootSelector:Le,addInitSelector:$e,interceptClone:K,addScopeToNode:P,deferMutations:er,mapAttributes:re,evaluateLater:x,interceptInit:wr,setEvaluator:or,mergeProxies:F,extractProp:kr,findClosest:z,onElRemoved:ee,closestRoot:J,destroyTree:vt,interceptor:Re,transition:Fe,setStyles:Y,mutateDom:_,directive:d,entangle:He,throttle:Ke,debounce:ze,evaluate:M,initTree:S,nextTick:ne,prefixed:C,prefix:sr,plugin:$r,magic:y,store:Fr,start:_r,clone:Rr,cloneNode:Tr,bound:Ir,$data:Ce,watch:ve,walk:T,data:qr,bind:Kr},B=ii;function Tt(e,t){let r=Object.create(null),n=e.split(",");for(let i=0;i<n.length;i++)r[n[i]]=!0;return t?i=>!!r[i.toLowerCase()]:i=>!!r[i]}var oi="itemscope,allowfullscreen,formnovalidate,ismap,nomodule,novalidate,readonly";var Ms=Tt(oi+",async,autofocus,autoplay,controls,default,defer,disabled,hidden,loop,open,required,reversed,scoped,seamless,checked,muted,multiple,selected");var Wr=Object.freeze({}),Ns=Object.freeze([]);var si=Object.prototype.hasOwnProperty,xe=(e,t)=>si.call(e,t),H=Array.isArray,ie=e=>Gr(e)==="[object Map]";var ai=e=>typeof e=="string",Ve=e=>typeof e=="symbol",ye=e=>e!==null&&typeof e=="object";var ci=Object.prototype.toString,Gr=e=>ci.call(e),Rt=e=>Gr(e).slice(8,-1);var qe=e=>ai(e)&&e!=="NaN"&&e[0]!=="-"&&""+parseInt(e,10)===e;var Ue=e=>{let t=Object.create(null);return r=>t[r]||(t[r]=e(r))},li=/-(\w)/g,Ds=Ue(e=>e.replace(li,(t,r)=>r?r.toUpperCase():"")),ui=/\B([A-Z])/g,Ps=Ue(e=>e.replace(ui,"-$1").toLowerCase()),Mt=Ue(e=>e.charAt(0).toUpperCase()+e.slice(1)),Is=Ue(e=>e?`on${Mt(e)}`:""),Nt=(e,t)=>e!==t&&(e===e||t===t);var Dt=new WeakMap,be=[],k,Z=Symbol("iterate"),Pt=Symbol("Map key iterate");function fi(e){return e&&e._isEffect===!0}function en(e,t=Wr){fi(e)&&(e=e.raw);let r=pi(e,t);return t.lazy||r(),r}function tn(e){e.active&&(rn(e),e.options.onStop&&e.options.onStop(),e.active=!1)}var di=0;function pi(e,t){let r=function(){if(!r.active)return e();if(!be.includes(r)){rn(r);try{return _i(),be.push(r),k=r,e()}finally{be.pop(),nn(),k=be[be.length-1]}}};return r.id=di++,r.allowRecurse=!!t.allowRecurse,r._isEffect=!0,r.active=!0,r.raw=e,r.deps=[],r.options=t,r}function rn(e){let{deps:t}=e;if(t.length){for(let r=0;r<t.length;r++)t[r].delete(e);t.length=0}}var oe=!0,kt=[];function mi(){kt.push(oe),oe=!1}function _i(){kt.push(oe),oe=!0}function nn(){let e=kt.pop();oe=e===void 0?!0:e}function N(e,t,r){if(!oe||k===void 0)return;let n=Dt.get(e);n||Dt.set(e,n=new Map);let i=n.get(r);i||n.set(r,i=new Set),i.has(k)||(i.add(k),k.deps.push(i),k.options.onTrack&&k.options.onTrack({effect:k,target:e,type:t,key:r}))}function q(e,t,r,n,i,o){let s=Dt.get(e);if(!s)return;let a=new Set,c=u=>{u&&u.forEach(p=>{(p!==k||p.allowRecurse)&&a.add(p)})};if(t==="clear")s.forEach(c);else if(r==="length"&&H(e))s.forEach((u,p)=>{(p==="length"||p>=n)&&c(u)});else switch(r!==void 0&&c(s.get(r)),t){case"add":H(e)?qe(r)&&c(s.get("length")):(c(s.get(Z)),ie(e)&&c(s.get(Pt)));break;case"delete":H(e)||(c(s.get(Z)),ie(e)&&c(s.get(Pt)));break;case"set":ie(e)&&c(s.get(Z));break}let l=u=>{u.options.onTrigger&&u.options.onTrigger({effect:u,target:e,key:r,type:t,newValue:n,oldValue:i,oldTarget:o}),u.options.scheduler?u.options.scheduler(u):u()};a.forEach(l)}var hi=Tt("__proto__,__v_isRef,__isVue"),on=new Set(Object.getOwnPropertyNames(Symbol).map(e=>Symbol[e]).filter(Ve)),gi=sn();var xi=sn(!0);var Jr=yi();function yi(){let e={};return["includes","indexOf","lastIndexOf"].forEach(t=>{e[t]=function(...r){let n=h(this);for(let o=0,s=this.length;o<s;o++)N(n,"get",o+"");let i=n[t](...r);return i===-1||i===!1?n[t](...r.map(h)):i}}),["push","pop","shift","unshift","splice"].forEach(t=>{e[t]=function(...r){mi();let n=h(this)[t].apply(this,r);return nn(),n}}),e}function sn(e=!1,t=!1){return function(n,i,o){if(i==="__v_isReactive")return!e;if(i==="__v_isReadonly")return e;if(i==="__v_raw"&&o===(e?t?ki:un:t?Ii:ln).get(n))return n;let s=H(n);if(!e&&s&&xe(Jr,i))return Reflect.get(Jr,i,o);let a=Reflect.get(n,i,o);return(Ve(i)?on.has(i):hi(i))||(e||N(n,"get",i),t)?a:It(a)?!s||!qe(i)?a.value:a:ye(a)?e?fn(a):Qe(a):a}}var bi=wi();function wi(e=!1){return function(r,n,i,o){let s=r[n];if(!e&&(i=h(i),s=h(s),!H(r)&&It(s)&&!It(i)))return s.value=i,!0;let a=H(r)&&qe(n)?Number(n)<r.length:xe(r,n),c=Reflect.set(r,n,i,o);return r===h(o)&&(a?Nt(i,s)&&q(r,"set",n,i,s):q(r,"add",n,i)),c}}function Ei(e,t){let r=xe(e,t),n=e[t],i=Reflect.deleteProperty(e,t);return i&&r&&q(e,"delete",t,void 0,n),i}function vi(e,t){let r=Reflect.has(e,t);return(!Ve(t)||!on.has(t))&&N(e,"has",t),r}function Si(e){return N(e,"iterate",H(e)?"length":Z),Reflect.ownKeys(e)}var Ai={get:gi,set:bi,deleteProperty:Ei,has:vi,ownKeys:Si},Oi={get:xi,set(e,t){return console.warn(`Set operation on key "${String(t)}" failed: target is readonly.`,e),!0},deleteProperty(e,t){return console.warn(`Delete operation on key "${String(t)}" failed: target is readonly.`,e),!0}};var Lt=e=>ye(e)?Qe(e):e,$t=e=>ye(e)?fn(e):e,jt=e=>e,Ze=e=>Reflect.getPrototypeOf(e);function We(e,t,r=!1,n=!1){e=e.__v_raw;let i=h(e),o=h(t);t!==o&&!r&&N(i,"get",t),!r&&N(i,"get",o);let{has:s}=Ze(i),a=n?jt:r?$t:Lt;if(s.call(i,t))return a(e.get(t));if(s.call(i,o))return a(e.get(o));e!==i&&e.get(t)}function Ge(e,t=!1){let r=this.__v_raw,n=h(r),i=h(e);return e!==i&&!t&&N(n,"has",e),!t&&N(n,"has",i),e===i?r.has(e):r.has(e)||r.has(i)}function Je(e,t=!1){return e=e.__v_raw,!t&&N(h(e),"iterate",Z),Reflect.get(e,"size",e)}function Yr(e){e=h(e);let t=h(this);return Ze(t).has.call(t,e)||(t.add(e),q(t,"add",e,e)),this}function Xr(e,t){t=h(t);let r=h(this),{has:n,get:i}=Ze(r),o=n.call(r,e);o?cn(r,n,e):(e=h(e),o=n.call(r,e));let s=i.call(r,e);return r.set(e,t),o?Nt(t,s)&&q(r,"set",e,t,s):q(r,"add",e,t),this}function Zr(e){let t=h(this),{has:r,get:n}=Ze(t),i=r.call(t,e);i?cn(t,r,e):(e=h(e),i=r.call(t,e));let o=n?n.call(t,e):void 0,s=t.delete(e);return i&&q(t,"delete",e,void 0,o),s}function Qr(){let e=h(this),t=e.size!==0,r=ie(e)?new Map(e):new Set(e),n=e.clear();return t&&q(e,"clear",void 0,void 0,r),n}function Ye(e,t){return function(n,i){let o=this,s=o.__v_raw,a=h(s),c=t?jt:e?$t:Lt;return!e&&N(a,"iterate",Z),s.forEach((l,u)=>n.call(i,c(l),c(u),o))}}function Xe(e,t,r){return function(...n){let i=this.__v_raw,o=h(i),s=ie(o),a=e==="entries"||e===Symbol.iterator&&s,c=e==="keys"&&s,l=i[e](...n),u=r?jt:t?$t:Lt;return!t&&N(o,"iterate",c?Pt:Z),{next(){let{value:p,done:m}=l.next();return m?{value:p,done:m}:{value:a?[u(p[0]),u(p[1])]:u(p),done:m}},[Symbol.iterator](){return this}}}}function V(e){return function(...t){{let r=t[0]?`on key "${t[0]}" `:"";console.warn(`${Mt(e)} operation ${r}failed: target is readonly.`,h(this))}return e==="delete"?!1:this}}function Ci(){let e={get(o){return We(this,o)},get size(){return Je(this)},has:Ge,add:Yr,set:Xr,delete:Zr,clear:Qr,forEach:Ye(!1,!1)},t={get(o){return We(this,o,!1,!0)},get size(){return Je(this)},has:Ge,add:Yr,set:Xr,delete:Zr,clear:Qr,forEach:Ye(!1,!0)},r={get(o){return We(this,o,!0)},get size(){return Je(this,!0)},has(o){return Ge.call(this,o,!0)},add:V("add"),set:V("set"),delete:V("delete"),clear:V("clear"),forEach:Ye(!0,!1)},n={get(o){return We(this,o,!0,!0)},get size(){return Je(this,!0)},has(o){return Ge.call(this,o,!0)},add:V("add"),set:V("set"),delete:V("delete"),clear:V("clear"),forEach:Ye(!0,!0)};return["keys","values","entries",Symbol.iterator].forEach(o=>{e[o]=Xe(o,!1,!1),r[o]=Xe(o,!0,!1),t[o]=Xe(o,!1,!0),n[o]=Xe(o,!0,!0)}),[e,r,t,n]}var[Ti,Ri,Mi,Ni]=Ci();function an(e,t){let r=t?e?Ni:Mi:e?Ri:Ti;return(n,i,o)=>i==="__v_isReactive"?!e:i==="__v_isReadonly"?e:i==="__v_raw"?n:Reflect.get(xe(r,i)&&i in n?r:n,i,o)}var Di={get:an(!1,!1)};var Pi={get:an(!0,!1)};function cn(e,t,r){let n=h(r);if(n!==r&&t.call(e,n)){let i=Rt(e);console.warn(`Reactive ${i} contains both the raw and reactive versions of the same object${i==="Map"?" as keys":""}, which can lead to inconsistencies. Avoid differentiating between the raw and reactive versions of an object and only use the reactive version if possible.`)}}var ln=new WeakMap,Ii=new WeakMap,un=new WeakMap,ki=new WeakMap;function Li(e){switch(e){case"Object":case"Array":return 1;case"Map":case"Set":case"WeakMap":case"WeakSet":return 2;default:return 0}}function $i(e){return e.__v_skip||!Object.isExtensible(e)?0:Li(Rt(e))}function Qe(e){return e&&e.__v_isReadonly?e:dn(e,!1,Ai,Di,ln)}function fn(e){return dn(e,!0,Oi,Pi,un)}function dn(e,t,r,n,i){if(!ye(e))return console.warn(`value cannot be made reactive: ${String(e)}`),e;if(e.__v_raw&&!(t&&e.__v_isReactive))return e;let o=i.get(e);if(o)return o;let s=$i(e);if(s===0)return e;let a=new Proxy(e,s===2?n:r);return i.set(e,a),a}function h(e){return e&&h(e.__v_raw)||e}function It(e){return Boolean(e&&e.__v_isRef===!0)}y("nextTick",()=>ne);y("dispatch",e=>G.bind(G,e));y("watch",(e,{evaluateLater:t,cleanup:r})=>(n,i)=>{let o=t(n),a=ve(()=>{let c;return o(l=>c=l),c},i);r(a)});y("store",Br);y("data",e=>Ce(e));y("root",e=>J(e));y("refs",e=>(e._x_refs_proxy||(e._x_refs_proxy=F(ji(e))),e._x_refs_proxy));function ji(e){let t=[];return z(e,r=>{r._x_refs&&t.push(r._x_refs)}),t}var Ft={};function Bt(e){return Ft[e]||(Ft[e]=0),++Ft[e]}function pn(e,t){return z(e,r=>{if(r._x_ids&&r._x_ids[t])return!0})}function mn(e,t){e._x_ids||(e._x_ids={}),e._x_ids[t]||(e._x_ids[t]=Bt(t))}y("id",(e,{cleanup:t})=>(r,n=null)=>{let i=`${r}${n?`-${n}`:""}`;return Fi(e,i,t,()=>{let o=pn(e,r),s=o?o._x_ids[r]:Bt(r);return n?`${r}-${s}-${n}`:`${r}-${s}`})});K((e,t)=>{e._x_id&&(t._x_id=e._x_id)});function Fi(e,t,r,n){if(e._x_id||(e._x_id={}),e._x_id[t])return e._x_id[t];let i=n();return e._x_id[t]=i,r(()=>{delete e._x_id[t]}),i}y("el",e=>e);_n("Focus","focus","focus");_n("Persist","persist","persist");function _n(e,t,r){y(t,n=>E(`You can't use [$${t}] without first installing the "${e}" plugin here: https://alpinejs.dev/plugins/${r}`,n))}d("modelable",(e,{expression:t},{effect:r,evaluateLater:n,cleanup:i})=>{let o=n(t),s=()=>{let u;return o(p=>u=p),u},a=n(`${t} = __placeholder`),c=u=>a(()=>{},{scope:{__placeholder:u}}),l=s();c(l),queueMicrotask(()=>{if(!e._x_model)return;e._x_removeModelListeners.default();let u=e._x_model.get,p=e._x_model.set,m=He({get(){return u()},set(w){p(w)}},{get(){return s()},set(w){c(w)}});i(m)})});d("teleport",(e,{modifiers:t,expression:r},{cleanup:n})=>{e.tagName.toLowerCase()!=="template"&&E("x-teleport can only be used on a <template> tag",e);let i=hn(r),o=e.content.cloneNode(!0).firstElementChild;e._x_teleport=o,o._x_teleportBack=e,e.setAttribute("data-teleport-template",!0),o.setAttribute("data-teleport-target",!0),e._x_forwardEvents&&e._x_forwardEvents.forEach(a=>{o.addEventListener(a,c=>{c.stopPropagation(),e.dispatchEvent(new c.constructor(c.type,c))})}),P(o,{},e);let s=(a,c,l)=>{l.includes("prepend")?c.parentNode.insertBefore(a,c):l.includes("append")?c.parentNode.insertBefore(a,c.nextSibling):c.appendChild(a)};_(()=>{s(o,i,t),A(()=>{S(o),o._x_ignore=!0})()}),e._x_teleportPutBack=()=>{let a=hn(r);_(()=>{s(e._x_teleport,a,t)})},n(()=>o.remove())});var Bi=document.createElement("div");function hn(e){let t=A(()=>document.querySelector(e),()=>Bi)();return t||E(`Cannot find x-teleport element for selector: "${e}"`),t}var gn=()=>{};gn.inline=(e,{modifiers:t},{cleanup:r})=>{t.includes("self")?e._x_ignoreSelf=!0:e._x_ignore=!0,r(()=>{t.includes("self")?delete e._x_ignoreSelf:delete e._x_ignore})};d("ignore",gn);d("effect",A((e,{expression:t},{effect:r})=>{r(x(e,t))}));function se(e,t,r,n){let i=e,o=c=>n(c),s={},a=(c,l)=>u=>l(c,u);if(r.includes("dot")&&(t=zi(t)),r.includes("camel")&&(t=Ki(t)),r.includes("passive")&&(s.passive=!0),r.includes("capture")&&(s.capture=!0),r.includes("window")&&(i=window),r.includes("document")&&(i=document),r.includes("debounce")){let c=r[r.indexOf("debounce")+1]||"invalid-wait",l=et(c.split("ms")[0])?Number(c.split("ms")[0]):250;o=ze(o,l)}if(r.includes("throttle")){let c=r[r.indexOf("throttle")+1]||"invalid-wait",l=et(c.split("ms")[0])?Number(c.split("ms")[0]):250;o=Ke(o,l)}return r.includes("prevent")&&(o=a(o,(c,l)=>{l.preventDefault(),c(l)})),r.includes("stop")&&(o=a(o,(c,l)=>{l.stopPropagation(),c(l)})),r.includes("once")&&(o=a(o,(c,l)=>{c(l),i.removeEventListener(t,o,s)})),(r.includes("away")||r.includes("outside"))&&(i=document,o=a(o,(c,l)=>{e.contains(l.target)||l.target.isConnected!==!1&&(e.offsetWidth<1&&e.offsetHeight<1||e._x_isShown!==!1&&c(l))})),r.includes("self")&&(o=a(o,(c,l)=>{l.target===e&&c(l)})),(Vi(t)||yn(t))&&(o=a(o,(c,l)=>{qi(l,r)||c(l)})),i.addEventListener(t,o,s),()=>{i.removeEventListener(t,o,s)}}function zi(e){return e.replace(/-/g,".")}function Ki(e){return e.toLowerCase().replace(/-(\w)/g,(t,r)=>r.toUpperCase())}function et(e){return!Array.isArray(e)&&!isNaN(e)}function Hi(e){return[" ","_"].includes(e)?e:e.replace(/([a-z])([A-Z])/g,"$1-$2").replace(/[_\s]/,"-").toLowerCase()}function Vi(e){return["keydown","keyup"].includes(e)}function yn(e){return["contextmenu","click","mouse"].some(t=>e.includes(t))}function qi(e,t){let r=t.filter(o=>!["window","document","prevent","stop","once","capture","self","away","outside","passive"].includes(o));if(r.includes("debounce")){let o=r.indexOf("debounce");r.splice(o,et((r[o+1]||"invalid-wait").split("ms")[0])?2:1)}if(r.includes("throttle")){let o=r.indexOf("throttle");r.splice(o,et((r[o+1]||"invalid-wait").split("ms")[0])?2:1)}if(r.length===0||r.length===1&&xn(e.key).includes(r[0]))return!1;let i=["ctrl","shift","alt","meta","cmd","super"].filter(o=>r.includes(o));return r=r.filter(o=>!i.includes(o)),!(i.length>0&&i.filter(s=>((s==="cmd"||s==="super")&&(s="meta"),e[`${s}Key`])).length===i.length&&(yn(e.type)||xn(e.key).includes(r[0])))}function xn(e){if(!e)return[];e=Hi(e);let t={ctrl:"control",slash:"/",space:" ",spacebar:" ",cmd:"meta",esc:"escape",up:"arrow-up",down:"arrow-down",left:"arrow-left",right:"arrow-right",period:".",comma:",",equal:"=",minus:"-",underscore:"_"};return t[e]=e,Object.keys(t).map(r=>{if(t[r]===e)return r}).filter(r=>r)}d("model",(e,{modifiers:t,expression:r},{effect:n,cleanup:i})=>{let o=e;t.includes("parent")&&(o=e.parentNode);let s=x(o,r),a;typeof r=="string"?a=x(o,`${r} = __placeholder`):typeof r=="function"&&typeof r()=="string"?a=x(o,`${r()} = __placeholder`):a=()=>{};let c=()=>{let m;return s(w=>m=w),bn(m)?m.get():m},l=m=>{let w;s($=>w=$),bn(w)?w.set(m):a(()=>{},{scope:{__placeholder:m}})};typeof r=="string"&&e.type==="radio"&&_(()=>{e.hasAttribute("name")||e.setAttribute("name",r)});var u=e.tagName.toLowerCase()==="select"||["checkbox","radio"].includes(e.type)||t.includes("lazy")?"change":"input";let p=I?()=>{}:se(e,u,t,m=>{l(zt(e,t,m,c()))});if(t.includes("fill")&&([void 0,null,""].includes(c())||e.type==="checkbox"&&Array.isArray(c())||e.tagName.toLowerCase()==="select"&&e.multiple)&&l(zt(e,t,{target:e},c())),e._x_removeModelListeners||(e._x_removeModelListeners={}),e._x_removeModelListeners.default=p,i(()=>e._x_removeModelListeners.default()),e.form){let m=se(e.form,"reset",[],w=>{ne(()=>e._x_model&&e._x_model.set(zt(e,t,{target:e},c())))});i(()=>m())}e._x_model={get(){return c()},set(m){l(m)}},e._x_forceModelUpdate=m=>{m===void 0&&typeof r=="string"&&r.match(/\./)&&(m=""),window.fromModel=!0,_(()=>he(e,"value",m)),delete window.fromModel},n(()=>{let m=c();t.includes("unintrusive")&&document.activeElement.isSameNode(e)||e._x_forceModelUpdate(m)})});function zt(e,t,r,n){return _(()=>{if(r instanceof CustomEvent&&r.detail!==void 0)return r.detail!==null&&r.detail!==void 0?r.detail:r.target.value;if(e.type==="checkbox")if(Array.isArray(n)){let i=null;return t.includes("number")?i=Kt(r.target.value):t.includes("boolean")?i=ge(r.target.value):i=r.target.value,r.target.checked?n.includes(i)?n:n.concat([i]):n.filter(o=>!Ui(o,i))}else return r.target.checked;else{if(e.tagName.toLowerCase()==="select"&&e.multiple)return t.includes("number")?Array.from(r.target.selectedOptions).map(i=>{let o=i.value||i.text;return Kt(o)}):t.includes("boolean")?Array.from(r.target.selectedOptions).map(i=>{let o=i.value||i.text;return ge(o)}):Array.from(r.target.selectedOptions).map(i=>i.value||i.text);{let i;return e.type==="radio"?r.target.checked?i=r.target.value:i=n:i=r.target.value,t.includes("number")?Kt(i):t.includes("boolean")?ge(i):t.includes("trim")?i.trim():i}}})}function Kt(e){let t=e?parseFloat(e):null;return Wi(t)?t:e}function Ui(e,t){return e==t}function Wi(e){return!Array.isArray(e)&&!isNaN(e)}function bn(e){return e!==null&&typeof e=="object"&&typeof e.get=="function"&&typeof e.set=="function"}d("cloak",e=>queueMicrotask(()=>_(()=>e.removeAttribute(C("cloak")))));$e(()=>`[${C("init")}]`);d("init",A((e,{expression:t},{evaluate:r})=>typeof t=="string"?!!t.trim()&&r(t,{},!1):r(t,{},!1)));d("text",(e,{expression:t},{effect:r,evaluateLater:n})=>{let i=n(t);r(()=>{i(o=>{_(()=>{e.textContent=o})})})});d("html",(e,{expression:t},{effect:r,evaluateLater:n})=>{let i=n(t);r(()=>{i(o=>{_(()=>{e.innerHTML=o,e._x_ignoreSelf=!0,S(e),delete e._x_ignoreSelf})})})});re(Ie(":",ke(C("bind:"))));var wn=(e,{value:t,modifiers:r,expression:n,original:i},{effect:o,cleanup:s})=>{if(!t){let c={};Hr(c),x(e,n)(u=>{Ct(e,u,i)},{scope:c});return}if(t==="key")return Gi(e,n);if(e._x_inlineBindings&&e._x_inlineBindings[t]&&e._x_inlineBindings[t].extract)return;let a=x(e,n);o(()=>a(c=>{c===void 0&&typeof n=="string"&&n.match(/\./)&&(c=""),_(()=>he(e,t,c,r))})),s(()=>{e._x_undoAddedClasses&&e._x_undoAddedClasses(),e._x_undoAddedStyles&&e._x_undoAddedStyles()})};wn.inline=(e,{value:t,modifiers:r,expression:n})=>{t&&(e._x_inlineBindings||(e._x_inlineBindings={}),e._x_inlineBindings[t]={expression:n,extract:!1})};d("bind",wn);function Gi(e,t){e._x_keyExpression=t}Le(()=>`[${C("data")}]`);d("data",(e,{expression:t},{cleanup:r})=>{if(Ji(e))return;t=t===""?"{}":t;let n={};ue(n,e);let i={};Ur(i,n);let o=M(e,t,{scope:i});(o===void 0||o===!0)&&(o={}),ue(o,e);let s=R(o);Te(s);let a=P(e,s);s.init&&M(e,s.init),r(()=>{s.destroy&&M(e,s.destroy),a()})});K((e,t)=>{e._x_dataStack&&(t._x_dataStack=e._x_dataStack,t.setAttribute("data-has-alpine-state",!0))});function Ji(e){return I?Be?!0:e.hasAttribute("data-has-alpine-state"):!1}d("show",(e,{modifiers:t,expression:r},{effect:n})=>{let i=x(e,r);e._x_doHide||(e._x_doHide=()=>{_(()=>{e.style.setProperty("display","none",t.includes("important")?"important":void 0)})}),e._x_doShow||(e._x_doShow=()=>{_(()=>{e.style.length===1&&e.style.display==="none"?e.removeAttribute("style"):e.style.removeProperty("display")})});let o=()=>{e._x_doHide(),e._x_isShown=!1},s=()=>{e._x_doShow(),e._x_isShown=!0},a=()=>setTimeout(s),c=me(p=>p?s():o(),p=>{typeof e._x_toggleAndCascadeWithTransitions=="function"?e._x_toggleAndCascadeWithTransitions(e,p,s,o):p?a():o()}),l,u=!0;n(()=>i(p=>{!u&&p===l||(t.includes("immediate")&&(p?a():o()),c(p),l=p,u=!1)}))});d("for",(e,{expression:t},{effect:r,cleanup:n})=>{let i=Xi(t),o=x(e,i.items),s=x(e,e._x_keyExpression||"index");e._x_prevKeys=[],e._x_lookup={},r(()=>Yi(e,i,o,s)),n(()=>{Object.values(e._x_lookup).forEach(a=>a.remove()),delete e._x_prevKeys,delete e._x_lookup})});function Yi(e,t,r,n){let i=s=>typeof s=="object"&&!Array.isArray(s),o=e;r(s=>{Zi(s)&&s>=0&&(s=Array.from(Array(s).keys(),f=>f+1)),s===void 0&&(s=[]);let a=e._x_lookup,c=e._x_prevKeys,l=[],u=[];if(i(s))s=Object.entries(s).map(([f,g])=>{let b=En(t,g,f,s);n(v=>{u.includes(v)&&E("Duplicate key on x-for",e),u.push(v)},{scope:{index:f,...b}}),l.push(b)});else for(let f=0;f<s.length;f++){let g=En(t,s[f],f,s);n(b=>{u.includes(b)&&E("Duplicate key on x-for",e),u.push(b)},{scope:{index:f,...g}}),l.push(g)}let p=[],m=[],w=[],$=[];for(let f=0;f<c.length;f++){let g=c[f];u.indexOf(g)===-1&&w.push(g)}c=c.filter(f=>!w.includes(f));let we="template";for(let f=0;f<u.length;f++){let g=u[f],b=c.indexOf(g);if(b===-1)c.splice(f,0,g),p.push([we,f]);else if(b!==f){let v=c.splice(f,1)[0],O=c.splice(b-1,1)[0];c.splice(f,0,O),c.splice(b,0,v),m.push([v,O])}else $.push(g);we=g}for(let f=0;f<w.length;f++){let g=w[f];a[g]._x_effects&&a[g]._x_effects.forEach(Ee),a[g].remove(),a[g]=null,delete a[g]}for(let f=0;f<m.length;f++){let[g,b]=m[f],v=a[g],O=a[b],Q=document.createElement("div");_(()=>{O||E('x-for ":key" is undefined or invalid',o,b,a),O.after(Q),v.after(O),O._x_currentIfEl&&O.after(O._x_currentIfEl),Q.before(v),v._x_currentIfEl&&v.after(v._x_currentIfEl),Q.remove()}),O._x_refreshXForScope(l[u.indexOf(b)])}for(let f=0;f<p.length;f++){let[g,b]=p[f],v=g==="template"?o:a[g];v._x_currentIfEl&&(v=v._x_currentIfEl);let O=l[b],Q=u[b],ae=document.importNode(o.content,!0).firstElementChild,Vt=R(O);P(ae,Vt,o),ae._x_refreshXForScope=Sn=>{Object.entries(Sn).forEach(([An,On])=>{Vt[An]=On})},_(()=>{v.after(ae),A(()=>S(ae))()}),typeof Q=="object"&&E("x-for key cannot be an object, it must be a string or an integer",o),a[Q]=ae}for(let f=0;f<$.length;f++)a[$[f]]._x_refreshXForScope(l[u.indexOf($[f])]);o._x_prevKeys=u})}function Xi(e){let t=/,([^,\}\]]*)(?:,([^,\}\]]*))?$/,r=/^\s*\(|\)\s*$/g,n=/([\s\S]*?)\s+(?:in|of)\s+([\s\S]*)/,i=e.match(n);if(!i)return;let o={};o.items=i[2].trim();let s=i[1].replace(r,"").trim(),a=s.match(t);return a?(o.item=s.replace(t,"").trim(),o.index=a[1].trim(),a[2]&&(o.collection=a[2].trim())):o.item=s,o}function En(e,t,r,n){let i={};return/^\[.*\]$/.test(e.item)&&Array.isArray(t)?e.item.replace("[","").replace("]","").split(",").map(s=>s.trim()).forEach((s,a)=>{i[s]=t[a]}):/^\{.*\}$/.test(e.item)&&!Array.isArray(t)&&typeof t=="object"?e.item.replace("{","").replace("}","").split(",").map(s=>s.trim()).forEach(s=>{i[s]=t[s]}):i[e.item]=t,e.index&&(i[e.index]=r),e.collection&&(i[e.collection]=n),i}function Zi(e){return!Array.isArray(e)&&!isNaN(e)}function vn(){}vn.inline=(e,{expression:t},{cleanup:r})=>{let n=J(e);n._x_refs||(n._x_refs={}),n._x_refs[t]=e,r(()=>delete n._x_refs[t])};d("ref",vn);d("if",(e,{expression:t},{effect:r,cleanup:n})=>{e.tagName.toLowerCase()!=="template"&&E("x-if can only be used on a <template> tag",e);let i=x(e,t),o=()=>{if(e._x_currentIfEl)return e._x_currentIfEl;let a=e.content.cloneNode(!0).firstElementChild;return P(a,{},e),_(()=>{e.after(a),A(()=>S(a))()}),e._x_currentIfEl=a,e._x_undoIf=()=>{T(a,c=>{c._x_effects&&c._x_effects.forEach(Ee)}),a.remove(),delete e._x_currentIfEl},a},s=()=>{e._x_undoIf&&(e._x_undoIf(),delete e._x_undoIf)};r(()=>i(a=>{a?o():s()})),n(()=>e._x_undoIf&&e._x_undoIf())});d("id",(e,{expression:t},{evaluate:r})=>{r(t).forEach(i=>mn(e,i))});K((e,t)=>{e._x_ids&&(t._x_ids=e._x_ids)});re(Ie("@",ke(C("on:"))));d("on",A((e,{value:t,modifiers:r,expression:n},{cleanup:i})=>{let o=n?x(e,n):()=>{};e.tagName.toLowerCase()==="template"&&(e._x_forwardEvents||(e._x_forwardEvents=[]),e._x_forwardEvents.includes(t)||e._x_forwardEvents.push(t));let s=se(e,t,r,a=>{o(()=>{},{scope:{$event:a},params:[a]})});i(()=>s())}));tt("Collapse","collapse","collapse");tt("Intersect","intersect","intersect");tt("Focus","trap","focus");tt("Mask","mask","mask");function tt(e,t,r){d(t,n=>E(`You can't use [x-${t}] without first installing the "${e}" plugin here: https://alpinejs.dev/plugins/${r}`,n))}B.setEvaluator(gt);B.setReactivityEngine({reactive:Qe,effect:en,release:tn,raw:h});var Ht=B;window.Alpine=Ht;queueMicrotask(()=>{Ht.start()});})();
+</script>
+</body>
+</html>
